@@ -290,8 +290,18 @@ export default function Calculators() {
               }
             />
 
-            <InfoCallout variant={schedOk ? "success" : "warning"}>
-              {schedOk ? (
+            <InfoCallout
+              variant={
+                state.schedule.length === 0
+                  ? "neutral"
+                  : schedOk
+                  ? "success"
+                  : "warning"
+              }
+            >
+              {state.schedule.length === 0 ? (
+                <span>הוסיפו את שלבי התשלום לקבלן (סה״כ 100%)</span>
+              ) : schedOk ? (
                 <span className="font-bold">סך התשלומים: 100% ✓</span>
               ) : (
                 <span className="font-bold">
@@ -1037,7 +1047,7 @@ export default function Calculators() {
               className="self-start md:self-auto inline-flex items-center gap-2 text-xs font-bold text-zinc-300 hover:text-white border border-white/15 hover:border-white/35 px-4 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw size={14} />
-              <span>איפוס לנתוני ברירת מחדל</span>
+              <span>נקה נתונים</span>
             </button>
           </div>
 

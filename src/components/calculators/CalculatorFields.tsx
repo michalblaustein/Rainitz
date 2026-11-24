@@ -352,6 +352,13 @@ export function ScheduleTable({ rows, contractPrice, onChange, onAdd }: Schedule
                 </tr>
               );
             })}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={4} className="py-3 px-3 text-center text-xs text-zinc-400">
+                  אין תשלומים בלוח כרגע — לחצו על &quot;עוד תשלום&quot; להוספה
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

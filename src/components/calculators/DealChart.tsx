@@ -59,9 +59,24 @@ export default function DealChart({ debt, equityLine }: DealChartProps) {
     setHoverIdx(Math.max(0, Math.min(n - 1, idx)));
   };
 
+  const hasData = useMemo(
+    () => debt.some((v) => v > 0) || equityLine.some((v) => v > 0),
+    [debt, equityLine]
+  );
+
   const activeMonth = hoverIdx !== null ? hoverIdx : n - 1;
   const activeDebt = debt[activeMonth] ?? 0;
   const activeEq = equityLine[activeMonth] ?? 0;
+
+  if (!hasData) {
+    return (
+      <div className="mt-4 bg-white rounded-xl p-5 text-center text-babun-primary">
+        <p className="text-xs font-semibold text-zinc-500">
+          הזינו נתוני עסקה להצגת גרף יתרת המשכנתא מול הכסף שיוצא מהכיס
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-4 bg-white rounded-xl p-3.5 text-babun-primary">
