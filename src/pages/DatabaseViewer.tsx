@@ -28,7 +28,7 @@ import { defaultSeedArticles } from "../data/defaultArticles";
 import UniversalMediaPlayer from "../components/common/UniversalMediaPlayer";
 
 export default function DatabaseViewer() {
-  const [activeTab, setActiveTab] = useState<"articles" | "leads" | "raw">("articles");
+  const [activeTab, setActiveTab] = useState<"all" | "cloud" | "unsynced" | "raw">("all");
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   
@@ -36,6 +36,7 @@ export default function DatabaseViewer() {
   const [serverArticles, setServerArticles] = useState<any[]>([]);
   const [localArticles, setLocalArticles] = useState<any[]>([]);
   const [firestoreArticles, setFirestoreArticles] = useState<any[]>([]);
+  const [unsyncedArticles, setUnsyncedArticles] = useState<any[]>([]);
   const [mergedArticles, setMergedArticles] = useState<any[]>([]);
   
   // Status flags
@@ -57,15 +58,62 @@ export default function DatabaseViewer() {
   const [syncProgress, setSyncProgress] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Helper to clean internal UI fields before syncing to server
+  // Compress large base64 images so they never exceed Firestore's 1MB document limit
+  const compressBase64Image = (dataUrl: string, maxDim = 800, quality = 0.6): Promise<string> => {
+    if (!dataUrl || !dataUrl.startsWith("data:image")) return Promise.resolve(dataUrl);
+    if (dataUrl.length < 300000) return Promise.resolve(dataUrl);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+        if (width > height && width > maxDim) {
+          height = Math.round(height * (maxDim / width));
+          width = maxDim;
+        } else if (height > maxDim) {
+          width = Math.round(width * (maxDim / height));
+          height = maxDim;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(dataUrl);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  };
+
+  // Helper to thoroughly sanitize articles for Firestore (prevents "Unsupported field value: undefined" crashes)
   const cleanArticle = (art: any) => {
-    if (!art) return null;
-    const { _source, ...rest } = art;
-    return rest;
+    if (!art || typeof art !== "object") return null;
+    const clean: Record<string, any> = {};
+    for (const [key, value] of Object.entries(art)) {
+      if (key === "_source") continue;
+      if (value === undefined) {
+        clean[key] = "";
+      } else {
+        clean[key] = value;
+      }
+    }
+    clean.id = String(clean.id || `reinitz_${Date.now()}`);
+    clean.title = String(clean.title || "").trim();
+    clean.category = String(clean.category || "כתבות ומאמרים").trim();
+    clean.categoryId = String(clean.categoryId || "articles").trim();
+    clean.date = String(clean.date || new Date().toLocaleDateString("he-IL")).trim();
+    clean.image = String(clean.image || "").trim();
+    clean.innerImage = String(clean.innerImage || "").trim();
+    clean.content = String(clean.content || "").trim();
+    clean.link = String(clean.link || "#").trim();
+    clean.createdAt = clean.createdAt || new Date().toISOString();
+    return clean;
   };
 
   // Load all databases on mount
-  const checkAndLoadData = async (shouldAutoSync = true) => {
+  const checkAndLoadData = async (shouldAutoSync = false) => {
     setLoading(true);
 
     // 1. Fetch Local Storage
@@ -73,8 +121,9 @@ export default function DatabaseViewer() {
     try {
       const cached = localStorage.getItem("babun_articles_cache");
       if (cached) {
-        localData = JSON.parse(cached);
-        setLocalArticles(Array.isArray(localData) ? localData : []);
+        const parsed = JSON.parse(cached);
+        localData = Array.isArray(parsed) ? parsed : [];
+        setLocalArticles(localData);
       }
     } catch (e) {
       console.warn("Failed to read local cache:", e);
@@ -91,32 +140,32 @@ export default function DatabaseViewer() {
           setServerArticles(Array.isArray(srvData) ? srvData : []);
           setServerStatus({
             ok: true,
-            message: "פעיל וזמין לכל המחשבים",
+            message: "שרת מקומי פעיל",
             count: srvData.length
           });
         } else {
           setServerStatus({
             ok: false,
-            message: "אחסון סטטי (הסנכרון פועל ישירות מול פיירבייס בענן)",
+            message: "אחסון סטטי בענן (Vercel) - הנתונים נמשכים ישירות מענן Google Firestore",
             count: 0
           });
         }
       } else {
         setServerStatus({
           ok: false,
-          message: "שרת מקומי אינו זמין (סנכרון בענן דרך פיירבייס)",
+          message: "סנכרון ישיר בענן (Firebase Cloud)",
           count: 0
         });
       }
     } catch (err: any) {
       setServerStatus({
         ok: false,
-        message: "סנכרון פעיל ישירות מול פיירבייס בענן",
+        message: "סנכרון ישיר בענן (Firebase Cloud)",
         count: 0
       });
     }
 
-    // 3. Test Firestore Live Connection
+    // 3. Test Firestore Live Connection (THE CANONICAL DATABASE)
     let fsData: any[] = [];
     try {
       const snap = await getDocs(collection(db, "articles"));
@@ -126,7 +175,7 @@ export default function DatabaseViewer() {
       setFirestoreArticles(fsData);
       setFirestoreStatus({
         ok: true,
-        message: `מחובר ומסונכרן (${fsData.length} כתבות בפיירבייס)`
+        message: `מחובר ומסונכרן (${fsData.length} כתבות בפיירבייס בענן)`
       });
     } catch (fsErr: any) {
       const errStr = fsErr?.message || String(fsErr);
@@ -135,139 +184,120 @@ export default function DatabaseViewer() {
         ok: false,
         code: isQuota ? "QUOTA_EXCEEDED" : "ERROR",
         message: isQuota 
-          ? "חריגת מכסה יומית (Quota Limit Exceeded) - מסלול חינמי הוגבל" 
+          ? "חריגת מכסה יומית (Quota Limit Exceeded)" 
           : `שגיאת גישה: ${errStr}`
       });
     }
 
-    // 4. Calculate Merged View across all databases
-    const idMap = new Map<string, any>();
-    // Default seed
-    defaultSeedArticles.forEach((a) => idMap.set(a.id, { ...a, _source: "ברירת מחדל" }));
-    // Server storage
-    srvData.forEach((a) => idMap.set(a.id, { ...a, _source: "שרת מקומי" }));
-    // Firestore (Live global cloud DB)
-    fsData.forEach((a) => idMap.set(a.id, { ...a, _source: "פיירבייס (זמין לכולם)" }));
-    
+    // 4. Calculate which items are ONLY on this local computer and missing from Firestore
     const fsIds = new Set(fsData.map((f: any) => f.id));
-    const srvIds = new Set(srvData.map((s: any) => s.id));
     const unsyncedItems: any[] = [];
 
     localData.forEach((a) => {
-      const isOnline = fsIds.has(a.id) || srvIds.has(a.id);
-      if (isOnline) {
-        idMap.set(a.id, { ...idMap.get(a.id), ...a, _source: "פיירבייס + מקומי" });
+      if (a && a.id && !fsIds.has(a.id)) {
+        unsyncedItems.push({ ...a, _source: "מקומי בלבד (טרם סונכרן ל-Firebase)" });
+      }
+    });
+    setUnsyncedArticles(unsyncedItems);
+
+    // 5. Calculate Merged View
+    const idMap = new Map<string, any>();
+    defaultSeedArticles.forEach((a) => idMap.set(a.id, { ...a, _source: "ברירת מחדל" }));
+    srvData.forEach((a) => idMap.set(a.id, { ...a, _source: "שרת" }));
+    fsData.forEach((a) => idMap.set(a.id, { ...a, _source: "פיירבייס בענן (זמין לכולם)" }));
+    localData.forEach((a) => {
+      if (fsIds.has(a.id)) {
+        idMap.set(a.id, { ...idMap.get(a.id), ...a, _source: "פיירבייס בענן (זמין לכולם)" });
       } else {
         idMap.set(a.id, { ...a, _source: "מקומי בלבד (טרם סונכרן ל-Firebase)" });
-        unsyncedItems.push(a);
       }
     });
 
     const finalMerged = Array.from(idMap.values());
     setMergedArticles(finalMerged);
     setLoading(false);
-
-    // 5. Automatic background sync: if this computer has local articles missing from Firebase, sync them!
-    if (shouldAutoSync && unsyncedItems.length > 0) {
-      console.log(`Auto-syncing ${unsyncedItems.length} local articles to Firestore...`);
-      setSyncing(true);
-      try {
-        for (const item of unsyncedItems) {
-          try {
-            const cleaned = cleanArticle(item);
-            if (cleaned && cleaned.id) {
-              await setDoc(doc(db, "articles", cleaned.id), cleaned, { merge: true });
-            }
-          } catch (err) {
-            console.warn("Auto-sync error for item:", item.id, err);
-          }
-        }
-
-        // Also notify local server if available
-        fetch("/api/articles/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(finalMerged.map(cleanArticle).filter(Boolean)),
-        }).catch(() => {});
-
-        // Re-read Firestore after sync
-        const freshSnap = await getDocs(collection(db, "articles"));
-        const freshFs: any[] = [];
-        freshSnap.forEach((doc) => freshFs.push({ id: doc.id, ...doc.data() }));
-        setFirestoreArticles(freshFs);
-        setFirestoreStatus({
-          ok: true,
-          message: `מחובר ומסונכרן (${freshFs.length} כתבות בפיירבייס)`
-        });
-
-        // Update view
-        const updatedMap = new Map<string, any>();
-        defaultSeedArticles.forEach((a) => updatedMap.set(a.id, { ...a, _source: "ברירת מחדל" }));
-        freshFs.forEach((a) => updatedMap.set(a.id, { ...a, _source: "פיירבייס (זמין לכולם)" }));
-        localData.forEach((a) => updatedMap.set(a.id, { ...updatedMap.get(a.id), ...a, _source: "פיירבייס + מקומי" }));
-        setMergedArticles(Array.from(updatedMap.values()));
-        setSyncNotice(`בוצע סנכרון אוטומטי מלא! כל ${freshFs.length} הכתבות נשמרו ב-Firebase בענן וזמינות לכל המחשבים בעולם.`);
-      } catch (autoErr) {
-        console.warn("Auto-sync error:", autoErr);
-      } finally {
-        setSyncing(false);
-      }
-    }
   };
 
   useEffect(() => {
-    checkAndLoadData(true);
+    checkAndLoadData(false);
   }, []);
 
-  // Force Sync to Firebase & Server
+  // Reset local cache and reload fresh from cloud
+  const handleClearLocalCacheAndReload = async () => {
+    if (!window.confirm("פעולה זו תנקה את הזיכרון המקומי בדפדפן זה ותטען מחדש את הכתבות המאומתות ישירות מענן Firebase. האם להמשיך?")) {
+      return;
+    }
+    localStorage.removeItem("babun_articles_cache");
+    setLocalArticles([]);
+    await checkAndLoadData(false);
+    setSyncNotice("הזיכרון המקומי אופס בהצלחה! כעת מוצגות רק הכתבות המאומתות מ-Firebase בענן.");
+  };
+
+  // Upload all local unsynced articles to Firebase Firestore
   const handleForceSyncToServer = async () => {
     setSyncing(true);
     setSyncNotice(null);
     setSyncProgress(null);
     try {
-      // Build a comprehensive, deduplicated list from all sources
-      const combinedMap = new Map<string, any>();
-      defaultSeedArticles.forEach((a) => combinedMap.set(a.id, cleanArticle(a)));
-      firestoreArticles.forEach((a) => combinedMap.set(a.id, cleanArticle(a)));
-      serverArticles.forEach((a) => combinedMap.set(a.id, cleanArticle(a)));
-      localArticles.forEach((a) => combinedMap.set(a.id, cleanArticle(a)));
-      mergedArticles.forEach((a) => combinedMap.set(a.id, cleanArticle(a)));
+      const fsIds = new Set(firestoreArticles.map((f) => f.id));
+      const itemsToUpload = localArticles.filter((l) => l && l.id && !fsIds.has(l.id));
 
-      const listToSync = Array.from(combinedMap.values()).filter(Boolean);
+      if (itemsToUpload.length === 0) {
+        setSyncNotice("כל הכתבות במחשב זה כבר מסונכרנות במלואן בענן פיירבייס! לא נמצאו טיוטות מקומיות להעלאה.");
+        setSyncing(false);
+        return;
+      }
 
-      setSyncProgress("מתחיל סנכרון לענן Firebase...");
+      setSyncProgress(`מתחיל העלאה של ${itemsToUpload.length} כתבות מקומיות לענן Firebase...`);
 
       let fsSuccess = 0;
-      for (let i = 0; i < listToSync.length; i++) {
-        const item = listToSync[i];
-        setSyncProgress(`מעלה כתבה ${i + 1} מתוך ${listToSync.length} לפיירבייס: ${item.title?.slice(0, 20)}...`);
+      const errors: string[] = [];
+
+      for (let i = 0; i < itemsToUpload.length; i++) {
+        const item = itemsToUpload[i];
+        const cleaned = cleanArticle(item);
+        if (!cleaned || !cleaned.id) continue;
+        setSyncProgress(`מעלה כתבה ${i + 1} מתוך ${itemsToUpload.length} לפיירבייס: ${cleaned.title?.slice(0, 25)}...`);
         try {
-          await setDoc(doc(db, "articles", item.id), cleanArticle(item), { merge: true });
+          if (cleaned.image?.startsWith("data:image")) {
+            cleaned.image = await compressBase64Image(cleaned.image);
+          }
+          if (cleaned.innerImage?.startsWith("data:image")) {
+            cleaned.innerImage = await compressBase64Image(cleaned.innerImage);
+          }
+          await setDoc(doc(db, "articles", cleaned.id), cleaned, { merge: true });
           fsSuccess++;
         } catch (itemErr: any) {
-          console.error(`Failed to sync item ${item.id} to Firestore:`, itemErr);
+          console.error(`Failed to sync item ${cleaned.id} to Firestore:`, itemErr);
+          errors.push(`"${cleaned.title}": ${itemErr?.message || itemErr}`);
         }
       }
 
-      // Also try sync to server API (won't throw error if on static hosting)
+      // Sync to server backup if running
       try {
         await fetch("/api/articles/sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(listToSync)
+          body: JSON.stringify(localArticles),
         });
-      } catch (err) {}
-
-      // Update localStorage & dispatch event
-      try {
-        localStorage.setItem("babun_articles_cache", JSON.stringify(listToSync));
-        window.dispatchEvent(new CustomEvent("articles_updated", { detail: listToSync }));
       } catch (e) {}
 
-      setSyncNotice(`הסנכרון הושלם בהצלחה! ${fsSuccess} כתבות ופודקאסטים נשמרו ב-Firebase Firestore בענן וזמינים כעת לכל המחשבים בעולם.`);
+      // Re-read Firestore after sync
+      const freshSnap = await getDocs(collection(db, "articles"));
+      const freshFs: any[] = [];
+      freshSnap.forEach((d) => freshFs.push({ id: d.id, ...d.data() }));
+      setFirestoreArticles(freshFs);
+      localStorage.setItem("babun_articles_cache", JSON.stringify(freshFs));
+      window.dispatchEvent(new CustomEvent("articles_updated", { detail: freshFs }));
+
+      if (errors.length > 0) {
+        alert(`הועלו בהצלחה ${fsSuccess} כתבות לענן.\n${errors.length} כתבות נכשלו:\n${errors.join("\n")}`);
+      } else {
+        setSyncNotice(`העלאה הושלמה בהצלחה! כל ${fsSuccess} הכתבות נשמרו בענן Firebase ומופיעות כעת בכל המחשבים והטלפונים בעולם!`);
+      }
       await checkAndLoadData(false);
     } catch (e: any) {
-      alert(`שגיאה בסנכרון: ${e?.message || "אנא נסה שוב"}`);
+      alert(`שגיאה כללית בסנכרון: ${e?.message || "אנא נסה שוב"}`);
     } finally {
       setSyncing(false);
       setSyncProgress(null);
@@ -279,21 +309,28 @@ export default function DatabaseViewer() {
     setSyncing(true);
     setSyncNotice(null);
     const cleaned = cleanArticle(item);
+    if (!cleaned) return;
     setSyncProgress(`מעלה את "${cleaned.title?.slice(0, 25)}..." לפיירבייס בענן...`);
     try {
+      if (cleaned.image?.startsWith("data:image")) {
+        cleaned.image = await compressBase64Image(cleaned.image);
+      }
+      if (cleaned.innerImage?.startsWith("data:image")) {
+        cleaned.innerImage = await compressBase64Image(cleaned.innerImage);
+      }
       await setDoc(doc(db, "articles", cleaned.id), cleaned, { merge: true });
-
-      // Also push to local server if available
-      fetch("/api/articles/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cleaned),
-      }).catch(() => {});
-
-      setSyncNotice(`הכתבה "${cleaned.title}" סונכרנה בהצלחה לפיירבייס בענן וזמינה כעת לכל המחשבים!`);
+      try {
+        await fetch("/api/articles/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cleaned),
+        });
+      } catch (e) {}
+      setSyncNotice(`הכתבה "${cleaned.title}" הועלתה בהצלחה לפיירבייס בענן וזמינה כעת לכל המחשבים בעולם!`);
       await checkAndLoadData(false);
     } catch (e: any) {
-      alert(`שגיאה בסנכרון הכתבה לפיירבייס: ${e?.message || "אנא נסה שוב"}`);
+      console.error("Single article sync error:", e);
+      alert(`שגיאה בהעלאת הכתבה לפיירבייס בענן: ${e?.message || "אנא נסה שוב"}`);
     } finally {
       setSyncing(false);
       setSyncProgress(null);
@@ -357,16 +394,25 @@ export default function DatabaseViewer() {
     downloadAnchor.remove();
   };
 
-  // Filtered list
-  const filteredArticles = mergedArticles.filter((art) => {
-    if (!searchQuery) return true;
+  // Displayed articles based on active tab and search query
+  const getDisplayArticles = () => {
+    let base = mergedArticles;
+    if (activeTab === "cloud") {
+      base = firestoreArticles.map((f) => ({ ...f, _source: "פיירבייס בענן (זמין לכולם)" }));
+    } else if (activeTab === "unsynced") {
+      base = unsyncedArticles;
+    }
+    if (!searchQuery.trim()) return base;
     const q = searchQuery.toLowerCase();
-    return (
-      art.title?.toLowerCase().includes(q) ||
-      art.category?.toLowerCase().includes(q) ||
-      art.id?.toLowerCase().includes(q)
+    return base.filter(
+      (art) =>
+        art.title?.toLowerCase().includes(q) ||
+        art.category?.toLowerCase().includes(q) ||
+        art.id?.toLowerCase().includes(q)
     );
-  });
+  };
+
+  const displayedArticles = getDisplayArticles();
 
   return (
     <div className="min-h-screen bg-[#0d131f] text-white pt-28 pb-20 px-4 md:px-8 font-sans" dir="rtl">
@@ -410,6 +456,15 @@ export default function DatabaseViewer() {
             >
               <Server size={16} className={syncing ? "animate-spin" : ""} />
               <span>{syncProgress || (syncing ? "מסנכרן כעת..." : "סנכרן את הכתבות לכל המחשבים")}</span>
+            </button>
+
+            <button
+              onClick={handleClearLocalCacheAndReload}
+              className="px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 rounded-xl text-sm font-bold flex items-center gap-2 text-red-300 transition-all cursor-pointer"
+              title="איפוס הזיכרון המקומי בדפדפן זה ומשיכת הכתבות הטריות ישירות מ-Firebase"
+            >
+              <Trash2 size={16} />
+              <span>איפוס מטמון מקומי</span>
             </button>
 
             <button
@@ -549,15 +604,39 @@ export default function DatabaseViewer() {
 
         {/* Tab Selection & Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/10">
-          <div className="flex items-center gap-2 bg-white/5 p-1 rounded-xl border border-white/10 w-fit">
+          <div className="flex items-center gap-2 bg-white/5 p-1 rounded-xl border border-white/10 w-fit flex-wrap">
             <button
-              onClick={() => setActiveTab("articles")}
+              onClick={() => setActiveTab("all")}
               className={`px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === "articles" ? "bg-babun-accent text-babun-primary" : "text-zinc-400 hover:text-white"
+                activeTab === "all" ? "bg-babun-accent text-babun-primary" : "text-zinc-400 hover:text-white"
               }`}
             >
               <FileText size={16} />
-              <span>כתבות ופודקאסטים ({mergedArticles.length})</span>
+              <span>כל הכתבות ({mergedArticles.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("cloud")}
+              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                activeTab === "cloud" ? "bg-babun-accent text-babun-primary" : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <CheckCircle2 size={16} />
+              <span>ענן Firebase בלבד ({firestoreArticles.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("unsynced")}
+              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                activeTab === "unsynced"
+                  ? "bg-amber-400 text-babun-primary font-black"
+                  : unsyncedArticles.length > 0
+                  ? "text-amber-400 bg-amber-500/15 border border-amber-500/30"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <AlertTriangle size={16} />
+              <span>מקומי במחשב זה בלבד ({unsyncedArticles.length})</span>
             </button>
 
             <button
@@ -584,7 +663,7 @@ export default function DatabaseViewer() {
         </div>
 
         {/* Content Table */}
-        {activeTab === "articles" ? (
+        {activeTab !== "raw" ? (
           <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
             <div className="overflow-x-auto">
               <table className="w-full text-right text-sm">
@@ -600,8 +679,8 @@ export default function DatabaseViewer() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {filteredArticles.length > 0 ? (
-                    filteredArticles.map((item, idx) => (
+                  {displayedArticles.length > 0 ? (
+                    displayedArticles.map((item, idx) => (
                       <tr key={item.id || idx} className="hover:bg-white/[0.03] transition-colors">
                         <td className="p-4 font-mono text-xs text-zinc-400">
                           {item.id}
@@ -677,7 +756,7 @@ export default function DatabaseViewer() {
           </div>
         ) : (
           <div className="bg-black/60 border border-white/10 rounded-2xl p-6 font-mono text-xs text-emerald-400 overflow-x-auto max-h-[600px]">
-            <pre>{JSON.stringify(mergedArticles, null, 2)}</pre>
+            <pre>{JSON.stringify(displayedArticles, null, 2)}</pre>
           </div>
         )}
 

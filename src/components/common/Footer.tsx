@@ -47,7 +47,12 @@ export default function Footer() {
 
     // 2. Fetch server API
     fetch("/api/articles")
-      .then((res) => (res.ok ? res.json() : []))
+      .then((res) => {
+        if (!res.ok) return [];
+        const ct = res.headers.get("content-type") || "";
+        if (!ct.includes("application/json")) return [];
+        return res.json();
+      })
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           const existingIds = new Set(data.map((d: any) => d.id));
@@ -60,12 +65,11 @@ export default function Footer() {
         console.warn("Footer articles fetch fallback:", err);
       });
 
-    // 3. Firestore live listener
+    // 3. Firestore live listener (without orderBy to avoid dropping documents without index)
     let unsubscribe = () => {};
     try {
       const articlesRef = collection(db, "articles");
-      const q = query(articlesRef, orderBy("createdAt", "desc"));
-      unsubscribe = onSnapshot(q, (snapshot) => {
+      unsubscribe = onSnapshot(articlesRef, (snapshot) => {
         if (!snapshot.empty) {
           const docs = snapshot.docs.map((doc) => ({
             id: doc.id,

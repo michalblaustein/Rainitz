@@ -110,7 +110,12 @@ function AppContent() {
   useEffect(() => {
     try {
       fetch("/api/articles")
-        .then((res) => (res.ok ? res.json() : []))
+        .then((res) => {
+          if (!res.ok) return [];
+          const ct = res.headers.get("content-type") || "";
+          if (!ct.includes("application/json")) return [];
+          return res.json();
+        })
         .then((serverData) => {
           if (!Array.isArray(serverData) || serverData.length === 0) return;
           

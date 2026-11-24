@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בודק העסקה | מרכז רייניץ לנדל"ן</title>
+<style>
+:root{--y:#FEE000;--k:#000;--g:#373737;--l:#f4f4f2;--line:#e2e2de;--red:#c62828;--grn:#1b7a3a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Assistant","Heebo",Arial,sans-serif;background:var(--l);color:#1a1a1a;line-height:1.45}
+.rz-wrap{max-width:1180px;margin:0 auto;padding:0 16px 40px}
+.rz-head{background:var(--k);color:#fff;padding:22px 0 0}
+.rz-brand{display:flex;align-items:center;gap:14px;max-width:1180px;margin:0 auto;padding:0 16px}
+.rz-mark{display:flex;flex-direction:column;gap:4px}
+.rz-mark i{display:block;width:34px;height:7px;background:var(--y);transform:skewX(-35deg)}
+.rz-mark i:nth-child(2){margin-right:7px}.rz-mark i:nth-child(3){margin-right:14px}
+.rz-brand h1{margin:0;font-size:26px;font-weight:800}
+.rz-brand p{margin:2px 0 0;color:var(--y);font-size:14px}
+.rz-tabs{display:flex;gap:6px;max-width:1180px;margin:18px auto 0;padding:0 16px}
+.rz-tab{background:#1c1c1c;color:#ddd;border:0;padding:12px 20px;font:inherit;font-size:16px;font-weight:700;border-radius:10px 10px 0 0;cursor:pointer}
+.rz-tab.on{background:var(--l);color:#000}
+.rz-intro{margin:22px 0 14px;font-size:16px;color:var(--g)}
+.rz-grid{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+@media(max-width:900px){.rz-grid{grid-template-columns:1fr}.rz-side{position:static!important}}
+.rz-card{background:#fff;border-radius:14px;border:1px solid var(--line);padding:18px 18px 8px;margin-bottom:16px}
+.rz-card h2{margin:0 0 4px;font-size:19px;display:flex;align-items:center;gap:10px}
+.rz-card h2 b{background:var(--y);color:#000;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.rz-card .sub{margin:0 0 12px;color:#777;font-size:14px}
+.rz-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 16px;margin-bottom:12px}
+.rz-f label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+.rz-f small{display:block;color:#888;font-size:12px;margin-top:3px}
+.rz-in{position:relative}
+.rz-in input,.rz-in select{width:100%;border:1.5px solid #d7d7d2;border-radius:9px;padding:9px 11px;font:inherit;font-size:16px;background:#fff}
+.rz-in input:focus,.rz-in select:focus{outline:none;border-color:#000;box-shadow:0 0 0 3px rgba(254,224,0,.45)}
+.rz-in span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#999;font-size:14px;pointer-events:none}
+.rz-seg{display:flex;border:1.5px solid #d7d7d2;border-radius:9px;overflow:hidden}
+.rz-seg button{flex:1;border:0;background:#fff;padding:9px 6px;font:inherit;font-size:14px;cursor:pointer}
+.rz-seg button.on{background:#000;color:var(--y);font-weight:700}
+table.rz-t{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:14px}
+.rz-t th{background:#000;color:var(--y);font-weight:700;padding:7px;text-align:right}
+.rz-t td{padding:4px;border-bottom:1px solid var(--line)}
+.rz-t input{width:100%;border:1px solid #ddd;border-radius:7px;padding:6px 8px;font:inherit}
+.rz-del{background:none;border:0;color:#aaa;cursor:pointer;font-size:18px}
+.rz-add{background:none;border:1.5px dashed #bbb;border-radius:9px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;margin:6px 0 12px}
+.rz-note{background:#fffbe0;border-right:4px solid var(--y);padding:8px 12px;border-radius:8px;font-size:13px;color:#444;margin:4px 0 12px}
+.rz-side{position:sticky;top:12px}
+.rz-res{background:#000;color:#fff;border-radius:14px;padding:18px}
+.rz-res h3{margin:0 0 10px;color:var(--y);font-size:18px}
+.rz-big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.rz-big div{background:#1c1c1c;border-radius:10px;padding:10px}
+.rz-big small{display:block;color:#bbb;font-size:12px}
+.rz-big strong{font-size:21px;color:var(--y);direction:ltr;display:inline-block}
+.rz-rows div{display:flex;justify-content:space-between;border-bottom:1px solid #2b2b2b;padding:6px 0;font-size:14px}
+.rz-rows div span:last-child{direction:ltr;font-weight:700}
+.rz-rows .h{color:var(--y);font-weight:700;border:0;padding-top:12px}
+.neg{color:#ff8a80!important}
+.rz-cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.rz-cmp th,.rz-cmp td{padding:5px;border-bottom:1px solid #2b2b2b;text-align:center}
+.rz-cmp th{color:var(--y)} .rz-cmp td:first-child{text-align:right;color:#ccc}
+.rz-cmp .sel{background:#2a2600}
+canvas{width:100%;height:170px;background:#fff;border-radius:10px;margin-top:12px}
+.rz-cta{background:var(--y);color:#000;border-radius:14px;padding:14px 16px;margin-top:14px;font-size:15px}
+.rz-cta a{color:#000;font-weight:800}
+.rz-disc{font-size:12px;color:#888;margin-top:10px}
+.rz-warn{color:#ffb4a9;font-size:13px;margin-top:6px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header class="rz-head">
+  <div class="rz-brand">
+    <div class="rz-mark"><i></i><i></i><i></i></div>
+    <div><h1>בודק העסקה</h1><p>מרכז רייניץ לנדל"ן | לראות רחוק. להחליט נכון.</p></div>
+  </div>
+  <nav class="rz-tabs">
+    <button class="rz-tab on" data-tab="A">מחיר למשתכן / דירה בהנחה</button>
+    <button class="rz-tab" data-tab="C">דירה מקבלן</button>
+    <button class="rz-tab" data-tab="B">דירה להשקעה</button>
+  </nav>
+</header>
+
+<main class="rz-wrap">
+<!-- ===== מחשבון א ===== -->
+<section id="tabA">
+  <p class="rz-intro">זכיתם בהגרלה? הדירה במחיר מוזל, אבל הכסף יוצא לאורך כל הבנייה. כאן רואים את כל הדרך: כמה כסף יוצא בכל שלב של הבנייה, כמה מוסיפה ההצמדה, מה ההחזר החודשי לפני ואחרי המסירה, וכמה נשאר ביד ביום המכירה.</p>
+  <div class="rz-grid">
+    <div>
+      <div class="rz-card"><h2><b>1</b>העסקה</h2><p class="sub">המחיר המוזל מול מה שהדירה שווה בשוק</p>
+        <div class="rz-fields" id="A1"></div>
+        <table class="rz-t"><thead><tr><th>עוד הוצאה חד פעמית</th><th>סכום ₪</th><th>באיזה חודש?</th><th></th></tr></thead><tbody id="Aextras"></tbody></table>
+        <button class="rz-add" data-add="Aextras">+ עוד הוצאה</button>
+      </div>
+      <div class="rz-card"><h2><b>2</b>התשלומים לקבלן</h2><p class="sub">חודש 0 הוא יום החתימה</p>
+        <div class="rz-fields" id="A2"></div>
+        <table class="rz-t"><thead><tr><th>חודש התשלום</th><th>אחוז מהמחיר</th><th>סכום</th><th></th></tr></thead><tbody id="Asched"></tbody></table>
+        <button class="rz-add" data-add="Asched">+ עוד תשלום</button>
+        <div class="rz-note" id="AschedNote"></div>
+        <div class="rz-note">לפי חוק המכר, הקבלן רשאי להצמיד למדד תשומות הבנייה רק 40% מהמחיר. כל תשלום מוצמד עד היום שבו הוא משולם, ולכן כסף ששילמתם מוקדם מפסיק לצבור הצמדה.</div>
+      </div>
+      <div class="rz-card"><h2><b>3</b>המימון</h2><p class="sub">קודם נכנס ההון העצמי, והבנק משלים רק כשהוא נגמר</p>
+        <div class="rz-fields" id="A3"></div>
+      </div>
+      <div class="rz-card"><h2><b>4</b>אחרי שמקבלים מפתח</h2><p class="sub">השכרה והוצאות שוטפות</p>
+        <div class="rz-fields" id="A4"></div>
+        <table class="rz-t"><thead><tr><th>הוצאה שנתית</th><th>סכום לשנה ₪</th><th></th></tr></thead><tbody id="Aopex"></tbody></table>
+        <button class="rz-add" data-add="Aopex">+ עוד הוצאה שנתית</button>
+      </div>
+      <div class="rz-card"><h2><b>5</b>יום המכירה</h2><p class="sub">מתי מוכרים ובכמה</p>
+        <div class="rz-fields" id="A5"></div>
+        <div class="rz-note">בדירות מחיר למשתכן יש בדרך כלל הגבלה על מכירה בשנים הראשונות. כדאי לבדוק מה כתוב בתנאי ההגרלה שלכם לפני שמתכננים מכירה.</div>
+      </div>
+    </div>
+    <aside class="rz-side"><div class="rz-res" id="Ares"></div>
+      <div class="rz-cta">רוצים שנעבור על המספרים שלכם יחד?<br>מרכז רייניץ לנדל"ן: <a href="tel:0504141516">0504-14-15-16</a></div>
+      <p class="rz-disc">התוצאות הן הערכה בלבד ואינן ייעוץ. מס שבח מחושב באופן מפושט. מדרגות מס רכישה לפי 2025.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ===== מחשבון ג: דירה מקבלן ===== -->
+<section id="tabC" class="hide">
+  <p class="rz-intro">קונים דירה על הנייר בשוק החופשי? כאן רואים את כל המסלול מול הקבלן: לוח התשלומים, כמה תעלה ההצמדה, מה משלמים לבנק עד המסירה ואחריה, ומה הרווח אם תגורו, תשכירו או תמכרו.</p>
+  <div class="rz-grid">
+    <div>
+      <div class="rz-card"><h2><b>1</b>העסקה</h2><p class="sub">המחיר בחוזה וההוצאות שמסביב</p>
+        <div class="rz-fields" id="C1"></div>
+        <table class="rz-t"><thead><tr><th>עוד הוצאה חד פעמית</th><th>סכום ₪</th><th>באיזה חודש?</th><th></th></tr></thead><tbody id="Cextras"></tbody></table>
+        <button class="rz-add" data-add="Cextras">+ עוד הוצאה</button>
+      </div>
+      <div class="rz-card"><h2><b>2</b>התשלומים לקבלן</h2><p class="sub">חודש 0 הוא יום החתימה</p>
+        <div class="rz-fields" id="C2"></div>
+        <table class="rz-t"><thead><tr><th>חודש התשלום</th><th>אחוז מהמחיר</th><th>סכום</th><th></th></tr></thead><tbody id="Csched"></tbody></table>
+        <button class="rz-add" data-add="Csched">+ עוד תשלום</button>
+        <div class="rz-note" id="CschedNote"></div>
+        <div class="rz-note">לפי חוק המכר, הקבלן רשאי להצמיד למדד תשומות הבנייה רק 40% מהמחיר. כל תשלום מוצמד עד היום שבו הוא משולם, ולכן כסף ששילמתם מוקדם מפסיק לצבור הצמדה.</div>
+      </div>
+      <div class="rz-card"><h2><b>3</b>המימון</h2><p class="sub">קודם נכנס ההון העצמי, והבנק משלים רק כשהוא נגמר</p>
+        <div class="rz-fields" id="C3"></div>
+      </div>
+      <div class="rz-card"><h2><b>4</b>אחרי שמקבלים מפתח</h2><p class="sub">השכרה והוצאות שוטפות</p>
+        <div class="rz-fields" id="C4"></div>
+        <table class="rz-t"><thead><tr><th>הוצאה שנתית</th><th>סכום לשנה ₪</th><th></th></tr></thead><tbody id="Copex"></tbody></table>
+        <button class="rz-add" data-add="Copex">+ עוד הוצאה שנתית</button>
+      </div>
+      <div class="rz-card"><h2><b>5</b>יום המכירה</h2><p class="sub">מתי מוכרים ובכמה</p>
+        <div class="rz-fields" id="C5"></div>
+      </div>
+    </div>
+    <aside class="rz-side"><div class="rz-res" id="Cres"></div>
+      <div class="rz-cta">רוצים שנעבור על המספרים שלכם יחד?<br>מרכז רייניץ לנדל"ן: <a href="tel:0504141516">0504-14-15-16</a></div>
+      <p class="rz-disc">התוצאות הן הערכה בלבד ואינן ייעוץ. מס שבח מחושב באופן מפושט. מדרגות מס רכישה לפי 2025.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ===== מחשבון ב ===== -->
+<section id="tabB" class="hide">
+  <p class="rz-intro">שוקלים לקנות דירה להשקעה? מכניסים מחיר, משכנתא ושכירות, ורואים מה התזרים כל חודש, מה התשואה האמיתית על הכסף שלכם, וכמה נשאר אחרי מס ביום שמוכרים.</p>
+  <div class="rz-grid">
+    <div>
+      <div class="rz-card"><h2><b>1</b>הנכס והקנייה</h2><p class="sub">מחיר הנכס וכל מה שמשלמים מסביב</p>
+        <div class="rz-fields" id="B1"></div>
+        <table class="rz-t"><thead><tr><th>עוד הוצאה בקנייה</th><th>סכום ₪</th><th></th></tr></thead><tbody id="Bextras"></tbody></table>
+        <button class="rz-add" data-add="Bextras">+ עוד הוצאה</button>
+      </div>
+      <div class="rz-card"><h2><b>2</b>המשכנתא</h2><p class="sub">כמה לוקחים מהבנק ואיך מחזירים</p>
+        <div class="rz-fields" id="B2"></div>
+      </div>
+      <div class="rz-card"><h2><b>3</b>הכנסות והוצאות שוטפות</h2><p class="sub">מה נכנס ומה יוצא כל חודש</p>
+        <div class="rz-fields" id="B3"></div>
+        <table class="rz-t"><thead><tr><th>הוצאה שנתית</th><th>סכום לשנה ₪</th><th></th></tr></thead><tbody id="Bopex"></tbody></table>
+        <button class="rz-add" data-add="Bopex">+ עוד הוצאה שנתית</button>
+        <table class="rz-t"><thead><tr><th>הכנסה נוספת</th><th>סכום לחודש ₪</th><th></th></tr></thead><tbody id="Binc"></tbody></table>
+        <button class="rz-add" data-add="Binc">+ עוד הכנסה</button>
+      </div>
+      <div class="rz-card"><h2><b>4</b>המכירה</h2><p class="sub">מתי יוצאים מההשקעה</p>
+        <div class="rz-fields" id="B4"></div>
+        <table class="rz-t"><thead><tr><th>עוד הוצאה במכירה</th><th>סכום ₪</th><th></th></tr></thead><tbody id="Bsx"></tbody></table>
+        <button class="rz-add" data-add="Bsx">+ עוד הוצאה</button>
+      </div>
+    </div>
+    <aside class="rz-side"><div class="rz-res" id="Bres"></div>
+      <div class="rz-cta">רוצים שנעבור על המספרים שלכם יחד?<br>מרכז רייניץ לנדל"ן: <a href="tel:0504141516">0504-14-15-16</a></div>
+      <p class="rz-disc">התוצאות הן הערכה בלבד ואינן ייעוץ. מס שבח מחושב באופן מפושט. מדרגות מס רכישה לפי 2025.</p>
+    </aside>
+  </div>
+</section>
+</main>
+
+<script>
+/* ===== מנוע החישוב ===== */
+const TAX = {
+  single: [[0,1978745,0],[1978745,2347040,0.035],[2347040,6055070,0.05],[6055070,20183565,0.08],[20183565,1e15,0.10]],
+  invest: [[0,6055070,0.08],[6055070,1e15,0.10]]
+};
+function purchaseTax(price, type){
+  return TAX[type==='single'?'single':'invest'].reduce((s,[lo,hi,r])=>s+Math.max(0,Math.min(price,hi)-lo)*r,0);
+}
+function pmt(r,n,pv){ if(n<=0) return pv; if(Math.abs(r)<1e-12) return pv/n; return pv*r/(1-Math.pow(1+r,-n)); }
+function irr(flows){
+  const npv=r=>flows.reduce((s,f,i)=>s+f/Math.pow(1+r,i),0);
+  let lo=-0.99, hi=1; if(npv(lo)*npv(hi)>0) return null;
+  for(let i=0;i<200;i++){ const mid=(lo+hi)/2; if(npv(lo)*npv(mid)<=0) hi=mid; else lo=mid; }
+  return (lo+hi)/2;
+}
+const sum=a=>a.reduce((s,x)=>s+(+x||0),0);
+
+/* ---- מחשבון א: דירה מקבלן / מחיר למשתכן ---- */
+function calcContractor(p){
+  const D=p.deliv, S=D+p.sellAfter, tax=purchaseTax(p.price,p.type);
+  const n=S+1, costs=new Array(n).fill(0), contractor=new Array(n).fill(0);
+  let schedPct=0, schedBase=0, schedIdx=0;
+  p.schedule.forEach(([m,pct])=>{ if(m===''||m==null||!pct) return; m=+m; schedPct+=pct;
+    const base=pct*p.price, f=p.indexed?1+p.idxShare*(Math.pow(1+p.idxRate,m/12)-1):1;
+    schedBase+=base; schedIdx+=base*f; if(m<n) contractor[m]+=base*f; });
+  const buyOther=p.buyLawyer+p.buyBroker*p.price+sum(p.extras.map(e=>e[0]));
+  for(let m=0;m<n;m++){
+    let o=(m===0?tax+p.buyLawyer+p.buyBroker*p.price:0)+(m===D?p.fitout:0);
+    p.extras.forEach(([amt,mm])=>{ if(+mm===m) o+=(+amt||0); });
+    costs[m]=contractor[m]+o;
+  }
+  const draw=new Array(n).fill(0), own=new Array(n).fill(0); let cum=0;
+  for(let m=0;m<n;m++){ const prev=cum; cum+=costs[m];
+    const eqUsed=Math.min(cum,p.equity)-Math.min(prev,p.equity);
+    draw[m]=m<=D?costs[m]-eqUsed:0; own[m]=costs[m]-draw[m]; }
+  let first=draw.findIndex(x=>x>0.5); if(first<0) first=D;
+  const r=p.rate/12, N=p.term*12;
+  function track(opt){
+    const end=opt===3?first+N:D+N; let bal=0, out={pay:new Array(n).fill(0),bal:new Array(n).fill(0),interest:0,payoff:0,maxBuild:0};
+    for(let m=0;m<n;m++){
+      const i=bal*r; let pay=0;
+      if(bal>0.005){ pay = m<=D ? (opt===1?i:opt===2?0:pmt(r,Math.max(1,end-m+1),bal)) : pmt(r,Math.max(1,end-m+1),bal); }
+      let close=bal+draw[m]+i-pay;
+      out.interest+=i; out.pay[m]=pay;
+      if(m<=D) out.maxBuild=Math.max(out.maxBuild,pay);
+      if(m===S){ out.payoff=close; close=0; }
+      out.bal[m]=close; bal=close;
+    }
+    out.atDelivery=out.bal[Math.min(D,n-1)]; out.afterDelivery=out.pay[D+1]||0; return out;
+  }
+  const tracks={1:track(1),2:track(2),3:track(3)}, t=tracks[p.option];
+  const salePrice=p.salePrice>0?p.salePrice:p.market*Math.pow(1+p.appr,S/12);
+  const saleBroker=salePrice*p.sellBroker, totalCost=schedIdx+tax+buyOther+p.fitout;
+  const gain=Math.max(0,salePrice-saleBroker-p.sellCosts-totalCost);
+  const shevah=(p.type==='single'&&p.exempt)?0:gain*p.shevahRate;
+  const saleNet=salePrice-saleBroker-p.sellCosts-shevah;
+  const annualExp=sum(p.annualExp);
+  const flows=[], equityLine=[]; let eqCum=0;
+  for(let m=0;m<n;m++){
+    const rent=(m>D+p.vacancy)?p.rent*Math.pow(1+p.rentGrowth,Math.floor(m/12)):0;
+    const opex=m>D?annualExp/12:0;
+    const f=-own[m]-t.pay[m]-(m===S?t.payoff:0)+rent-opex+(m===S?saleNet:0);
+    flows.push(f); eqCum+=Math.max(0,-f); equityLine.push(eqCum);
+  }
+  const profit=sum(flows), invested=eqCum, mi=irr(flows);
+  const firstRent=D+p.vacancy+1;
+  return { S, tax, schedPct, schedIdx, indexCost:schedIdx-schedBase, buyOther, totalCost, loan:sum(draw), first,
+    salePrice, saleBroker, gain, shevah, saleNet, payoff:t.payoff, profit, invested,
+    roi:invested?profit/invested:0, irr:mi==null?null:Math.pow(1+mi,12)-1,
+    monthlyAfter:firstRent<=S?flows[firstRent]:0, tracks, debt:t.bal, equityLine };
+}
+
+/* ---- מחשבון ב: דירה להשקעה ---- */
+function calcInvest(p){
+  const S=Math.min(p.sellMonths,360), tax=purchaseTax(p.price,p.type);
+  const buyBroker=p.price*p.buyBroker*(1+p.vat);
+  const buyOther=p.lawyer+p.advisor+sum(p.extras);
+  const totalCost=p.price+tax+buyBroker+buyOther;
+  const equity=totalCost+p.renovation-p.loan;
+  const r=p.rate/12, N=p.term*12, E=p.earlyYears>0?p.earlyYears*12:Infinity, END=Math.min(S,N,E);
+  const salePrice=p.salePrice>0?p.salePrice:p.price*Math.pow(1+p.appr,S/12);
+  const sellBroker=salePrice*p.sellBroker*(1+p.vat), sellOther=sum(p.sellExtras);
+  const gain=Math.max(0,salePrice-p.price-tax-buyBroker-buyOther-p.renovation-sellBroker-sellOther);
+  const shevah=(p.type==='single'&&p.exempt)?0:gain*p.shevahRate;
+  const saleNet=salePrice-sellBroker-sellOther-shevah;
+  const opexY=sum(p.opex), extraM=sum(p.extraIncome);
+  let bal=p.loan; const flows=[-equity], debt=[bal], eqLine=[equity]; let eqCum=equity, rentTot=0, opexTot=0, mortTot=0, firstPay=0, balAtSale=0;
+  for(let m=1;m<=S;m++){
+    const i=bal*r; let pay=0;
+    if(bal>0.005) pay=p.method==='spitzer'?pmt(r,Math.max(1,N-m+1),bal):p.method==='partial'?i:0;
+    let close=bal+i-pay, payoff=0;
+    if(m===END&&bal>0.005){ payoff=close; close=0; }
+    if(m===S) balAtSale=payoff&&END===S?payoff:0;
+    const rent=p.rent*Math.pow(1+p.rentGrowth,Math.floor((m-1)/12))+extraM, opex=opexY/12;
+    const f=rent-opex-pay-payoff+(m===S?saleNet:0);
+    if(m===1) firstPay=pay;
+    rentTot+=rent; opexTot+=opex; mortTot+=pay+payoff; bal=close;
+    flows.push(f); eqCum+=Math.max(0,-f); eqLine.push(eqCum); debt.push(bal);
+  }
+  const totInterest=p.method==='spitzer'?pmt(r,N,p.loan)*N-p.loan:p.method==='partial'?p.loan*p.rate*p.term:p.loan*(Math.pow(1+r,N)-1);
+  const noi=p.rent*12+extraM*12-opexY, profit=sum(flows), roi=equity?profit/equity:0, mi=irr(flows);
+  return { tax, buyBroker, buyOther, totalCost, equity, ltv:p.price?p.loan/p.price:0, firstPay, totInterest,
+    noi, monthlyNet:noi/12-firstPay, gross:p.price?p.rent*12/p.price:0, net:p.price?noi/p.price:0,
+    S, salePrice, gain, shevah, sellBroker, sellOther, balAtSale, rentTot, opexTot, mortTot,
+    profit, roi, roiYear:Math.pow(1+roi,12/S)-1, irr:mi==null?null:Math.pow(1+mi,12)-1, invested:eqCum, debt, equityLine:eqLine };
+}
+
+
+/* ===== ממשק ===== */
+const $=id=>document.getElementById(id);
+const fmt=v=>(v<0?'-':'')+'₪'+Math.round(Math.abs(v)).toLocaleString('he-IL');
+const pc=v=>v==null?'לא ניתן לחשב':(v*100).toFixed(1)+'%';
+const num=s=>{const v=parseFloat(String(s).replace(/[^\d.\-]/g,''));return isNaN(v)?0:v;};
+
+const FIELDS={
+ A1:[['price','המחיר המוזל בחוזה','money',1600000],['market','שווי שוק של דירה דומה היום','money',2100000,'הפער הזה הוא ההטבה שלכם'],
+     ['appr','עליית ערך שנתית משוערת','pct',3],
+     ['buyLawyer','עורך דין בקנייה','money',7500],['buyBroker','תיווך בקנייה','pct',0,'אחוז ממחיר החוזה']],
+ A2:[['deliv','בעוד כמה חודשים המסירה?','int',36],['indexed','החוזה צמוד למדד תשומות?','seg','1',[['1','כן'],['0','לא']]],
+     ['idxShare','איזה חלק מהמחיר צמוד','pct',40],['idxRate','עליית מדד שנתית משוערת','pct',3]],
+ A3:[['equity','כמה הון עצמי יש לכם','money',450000],['rate','ריבית שנתית','pct',4.8],['term','לכמה שנים המשכנתא','int',25],
+     ['option','מה משלמים לבנק בזמן הבנייה?','select','1',[['1','רק ריבית (גרייס חלקי)'],['2','כלום, הריבית מצטברת (גרייס מלא)'],['3','החזר מלא על כל שחרור (שפיצר)']]]],
+ A4:[['rent','שכירות חודשית צפויה (במחירי היום)','money',5500],['rentGrowth','עליית שכירות בשנה','pct',2.5],
+     ['vacancy','חודשים עד שמוצאים שוכר','int',2],['fitout','השקעה בדירה בזמן המסירה','money',30000,'מטבח, מזגנים, ריהוט']],
+ A5:[['sellAfter','מוכרים כמה חודשים אחרי המסירה?','int',60],['salePrice','מחיר מכירה ידוע','money','', 'השאירו ריק לחישוב לפי עליית ערך'],
+     ['sellBroker','תיווך במכירה','pct',2],['sellCosts','עורך דין ועלויות מכירה','money',8000],
+     ['exempt','פטורים ממס שבח?','seg','1',[['1','כן'],['0','לא']],'רלוונטי רק לדירה יחידה'],['shevahRate','שיעור מס שבח','pct',25]],
+ C1:[['price','מחיר בחוזה','money',2400000],['market','שווי הדירה בשוק היום','money',2400000,'בדרך כלל קרוב למחיר החוזה. אם קיבלתם הנחה, רשמו כאן את שווי השוק'],
+     ['appr','עליית ערך שנתית משוערת','pct',3],['type','זו הדירה היחידה שלכם?','seg','single',[['single','כן, דירה יחידה'],['invest','לא, להשקעה']]],
+     ['buyLawyer','עורך דין מטעמכם','money',8000],['buyBroker','תיווך בקנייה','pct',0,'אחוז ממחיר החוזה. במכירה ישירה מהקבלן בדרך כלל 0']],
+ C2:[['deliv','בעוד כמה חודשים המסירה?','int',30],['indexed','החוזה צמוד למדד תשומות?','seg','1',[['1','כן'],['0','לא']],'יש קבלנים שמוותרים על ההצמדה במבצעים'],
+     ['idxShare','איזה חלק מהמחיר צמוד','pct',40],['idxRate','עליית מדד שנתית משוערת','pct',3]],
+ C3:[['equity','כמה הון עצמי יש לכם','money',600000],['rate','ריבית שנתית','pct',4.8],['term','לכמה שנים המשכנתא','int',25],
+     ['option','מה משלמים לבנק בזמן הבנייה?','select','1',[['1','רק ריבית (גרייס חלקי)'],['2','כלום, הריבית מצטברת (גרייס מלא)'],['3','החזר מלא על כל שחרור (שפיצר)']]]],
+ C4:[['rent','שכירות חודשית צפויה (במחירי היום)','money',6500,'גרים בעצמכם? רשמו את השכירות שתחסכו'],['rentGrowth','עליית שכירות בשנה','pct',2.5],
+     ['vacancy','חודשים עד שמוצאים שוכר','int',2],['fitout','השקעה בדירה בזמן המסירה','money',40000,'מטבח, מזגנים, ריהוט, שדרוגים']],
+ C5:[['sellAfter','מוכרים כמה חודשים אחרי המסירה?','int',60],['salePrice','מחיר מכירה ידוע','money','', 'השאירו ריק לחישוב לפי עליית ערך'],
+     ['sellBroker','תיווך במכירה','pct',2],['sellCosts','עורך דין ועלויות מכירה','money',8000],
+     ['exempt','פטורים ממס שבח?','seg','1',[['1','כן'],['0','לא']],'רלוונטי רק לדירה יחידה'],['shevahRate','שיעור מס שבח','pct',25]],
+ B1:[['price','מחיר הנכס','money',2000000],['type','זו הדירה היחידה שלכם?','seg','invest',[['single','כן, דירה יחידה'],['invest','לא, להשקעה']]],
+     ['lawyer','עורך דין','money',8000],['advisor','יועץ משכנתאות','money',6000],['buyBroker','תיווך בקנייה','pct',2,'יתווסף מע"מ'],['vat','מע"מ','pct',18]],
+ B2:[['loan','גובה המשכנתא','money',1000000,'לדירה להשקעה הבנק מממן עד 50%'],['rate','ריבית שנתית','pct',4.5],['term','לכמה שנים','int',25],
+     ['method','איך מחזירים?','select','spitzer',[['spitzer','החזר חודשי קבוע (שפיצר)'],['partial','רק ריבית, הקרן בסוף (בלון חלקי)'],['full','כלום עד הסוף (בלון מלא)']]],
+     ['earlyYears','סוגרים את המשכנתא מוקדם אחרי (שנים)','int','','ריק = בלי סגירה מוקדמת']],
+ B3:[['rent','שכירות חודשית','money',6500],['rentGrowth','עליית שכירות בשנה','pct',2.5]],
+ B4:[['sellMonths','מוכרים בעוד כמה חודשים?','int',120,'עד 360'],['salePrice','מחיר מכירה ידוע','money','','השאירו ריק לחישוב לפי עליית ערך'],
+     ['appr','עליית ערך שנתית משוערת','pct',3],['renovation','השקעה בשיפוץ ושדרוג','money',80000,'שמרו קבלות, זה מוריד מס שבח'],
+     ['sellBroker','תיווך במכירה','pct',2,'יתווסף מע"מ'],['exempt','פטורים ממס שבח?','seg','1',[['1','כן'],['0','לא']],'רלוונטי רק לדירה יחידה'],['shevahRate','שיעור מס שבח','pct',25]]
+};
+const LISTS={Aextras:[['שמאות ובדק בית',3000,36],['פתיחת תיק משכנתא',1500,0]],
+  Asched:[[0,7],[6,13],[12,15],[18,15],[24,15],[30,15],[36,20]],
+  Aopex:[['ועד בית',2400],['ביטוח מבנה',1500],['תיקונים ותחזוקה',2000]],
+  Cextras:[['שכר טרחת עו"ד הקבלן',9440,0],['שמאות ובדק בית',3000,30],['פתיחת תיק משכנתא',1500,0]],
+  Csched:[[0,20],[30,80]],Copex:[['ועד בית',3000],['ביטוח מבנה',1500],['תיקונים ותחזוקה',2000]],
+  Bextras:[['שמאות',2500]],Bopex:[['תחזוקה',3000],['ניהול הנכס',6500],['ביטוח',1200]],Binc:[],Bsx:[['עורך דין במכירה',8000]]};
+const LISTCOLS={Aextras:['t','m','i'],Asched:['i','p'],Aopex:['t','m'],Cextras:['t','m','i'],Csched:['i','p'],Copex:['t','m'],Bextras:['t','m'],Bopex:['t','m'],Binc:['t','m'],Bsx:['t','m']};
+
+function field(box,[id,label,type,def,a,b]){
+  const key=box[0]+'_'+id, hint=Array.isArray(a)?b:a, d=document.createElement('div'); d.className='rz-f';
+  let h=`<label for="${key}">${label}</label><div class="rz-in">`;
+  if(type==='seg') h+=`<div class="rz-seg" id="${key}" data-v="${def}">`+a.map(([v,t])=>`<button type="button" data-v="${v}" class="${v==def?'on':''}">${t}</button>`).join('')+'</div>';
+  else if(type==='select') h+=`<select id="${key}">`+a.map(([v,t])=>`<option value="${v}" ${v==def?'selected':''}>${t}</option>`).join('')+'</select>';
+  else h+=`<input id="${key}" inputmode="decimal" data-t="${type}" value="${def===''?'':type==='money'?Number(def).toLocaleString('he-IL'):def}"><span>${type==='money'?'₪':type==='pct'?'%':''}</span>`;
+  h+='</div>'+(hint?`<small>${hint}</small>`:''); d.innerHTML=h; box_(box).appendChild(d);
+}
+const box_=id=>$(id);
+function row(list,vals){
+  const tr=document.createElement('tr'), cols=LISTCOLS[list];
+  tr.innerHTML=cols.map((c,i)=>`<td><input ${c==='t'?'':'inputmode="decimal"'} ${c==='m'?'data-t="money"':''} data-c="${c}" value="${c==='m'&&vals[i]!=null&&vals[i]!==''?Number(vals[i]).toLocaleString('he-IL'):String(vals[i]??'').replace(/"/g,'&quot;')}"></td>`).join('')+(list.endsWith('sched')?'<td class="amt"></td>':'')+'<td><button class="rz-del" title="מחיקה">×</button></td>';
+  $(list).appendChild(tr);
+}
+function listVals(list){return [...$(list).rows].map(r=>[...r.querySelectorAll('input')].map(i=>i.dataset.c==='t'?i.value:(i.value===''?'':num(i.value))));}
+function v(key){const el=$(key); if(!el) return 0;
+  if(el.classList.contains('rz-seg')) return el.dataset.v; if(el.tagName==='SELECT') return el.value;
+  const t=el.dataset.t, x=el.value.trim(); if(x==='') return 0; return t==='pct'?num(x)/100:num(x);}
+
+function readA(X='A'){const g=k=>v(X+'_'+k);
+  return {price:g('price'),market:g('market'),appr:g('appr'),type:X==='A'?'single':g('type'),buyLawyer:g('buyLawyer'),buyBroker:g('buyBroker'),
+  extras:listVals(X+'extras').map(r=>[r[1]||0,r[2]===''?0:r[2]]),deliv:Math.round(g('deliv')),indexed:g('indexed')==='1',idxShare:g('idxShare'),idxRate:g('idxRate'),
+  schedule:listVals(X+'sched').map(r=>[r[0],(+r[1]||0)/100]),equity:g('equity'),rate:g('rate'),term:g('term')||25,option:+g('option'),
+  rent:g('rent'),rentGrowth:g('rentGrowth'),vacancy:Math.round(g('vacancy')),fitout:g('fitout'),annualExp:listVals(X+'opex').map(r=>r[1]||0),
+  sellAfter:Math.round(g('sellAfter')),salePrice:g('salePrice'),sellBroker:g('sellBroker'),sellCosts:g('sellCosts'),exempt:g('exempt')==='1',shevahRate:g('shevahRate')};}
+function readB(){const g=k=>v('B_'+k);
+  return {price:g('price'),type:g('type'),lawyer:g('lawyer'),advisor:g('advisor'),buyBroker:g('buyBroker'),vat:g('vat'),extras:listVals('Bextras').map(r=>r[1]||0),
+  loan:g('loan'),rate:g('rate'),term:g('term')||25,method:g('method'),earlyYears:g('earlyYears'),rent:g('rent'),rentGrowth:g('rentGrowth'),
+  opex:listVals('Bopex').map(r=>r[1]||0),extraIncome:listVals('Binc').map(r=>r[1]||0),sellMonths:Math.max(1,Math.round(g('sellMonths'))),salePrice:g('salePrice'),
+  appr:g('appr'),renovation:g('renovation'),sellBroker:g('sellBroker'),exempt:g('exempt')==='1',shevahRate:g('shevahRate'),sellExtras:listVals('Bsx').map(r=>r[1]||0)};}
+
+const R=(l,val,neg)=>`<div><span>${l}</span><span class="${neg&&val<0?'neg':''}">${fmt(val)}</span></div>`;
+function chart(id,debt,eq){
+  const c=$(id); if(!c) return; const w=c.width=c.clientWidth*2, h=c.height=340, x=c.getContext('2d');
+  const mx=Math.max(1,...debt,...eq), n=debt.length, X=i=>w-30-(i/(Math.max(1,n-1)))*(w-90), Y=y=>h-30-(y/mx)*(h-60);
+  x.clearRect(0,0,w,h); x.font='22px Arial'; x.fillStyle='#777'; x.textAlign='left';
+  for(let k=0;k<=4;k++){const yy=Y(mx*k/4); x.strokeStyle='#eee'; x.beginPath(); x.moveTo(60,yy); x.lineTo(w-30,yy); x.stroke(); x.fillText(Math.round(mx*k/4/1000)+'K',4,yy+7);}
+  [[debt,'#000'],[eq,'#e0b800']].forEach(([a,col])=>{x.strokeStyle=col; x.lineWidth=5; x.beginPath(); a.forEach((y,i)=>i?x.lineTo(X(i),Y(y)):x.moveTo(X(i),Y(y))); x.stroke();});
+  x.textAlign='right'; x.fillStyle='#000'; x.fillText('■ יתרת המשכנתא',w-30,26); x.fillStyle='#e0b800'; x.fillText('■ כסף שיצא מהכיס',w-260,26);
+}
+function renderA(X='A'){
+  const p=readA(X), r=calcContractor(p);
+  [...$(X+'sched').rows].forEach(tr=>{const i=tr.querySelectorAll('input'); tr.querySelector('.amt').textContent=i[1].value?fmt(num(i[1].value)/100*p.price):'';});
+  $(X+'schedNote').innerHTML=Math.abs(r.schedPct-1)<1e-4?'סך התשלומים: 100% ✓':`<b style="color:#c62828">סך התשלומים ${(r.schedPct*100).toFixed(1)}%. כדאי לוודא שהגעתם ל 100%</b>`;
+  const t=r.tracks, names=['','רק ריבית','ריבית מצטברת','שפיצר'];
+  $(X+'res').innerHTML=`<h3>השורה התחתונה</h3>
+  <div class="rz-big"><div><small>רווח נקי בסוף הדרך</small><strong class="${r.profit<0?'neg':''}">${fmt(r.profit)}</strong></div>
+  <div><small>תשואה שנתית על ההון (IRR)</small><strong>${pc(r.irr)}</strong></div>
+  <div><small>כסף שיצא מהכיס</small><strong>${fmt(r.invested)}</strong></div>
+  <div><small>תזרים חודשי אחרי ההשכרה</small><strong class="${r.monthlyAfter<0?'neg':''}">${fmt(r.monthlyAfter)}</strong></div></div>
+  <div class="rz-rows"><div class="h">כמה עולה הדירה באמת</div>
+  ${R('תשלומים לקבלן כולל הצמדה',r.schedIdx)}${R('מתוך זה הצמדה',r.indexCost)}${R('מס רכישה',r.tax)}${R('עו"ד, תיווך והוצאות נוספות',r.buyOther)}${R('השקעה בזמן המסירה',p.fitout)}${R('סה"כ',r.totalCost)}
+  <div class="h">המימון</div>${R('משכנתא שתידרש',r.loan)}<div><span>שחרור ראשון מהבנק</span><span>חודש ${r.first}</span></div>
+  <div class="h">יום המכירה (חודש ${r.S})</div>${R('מחיר מכירה',r.salePrice)}${R('מס שבח',r.shevah)}${R('סגירת יתרת המשכנתא',r.payoff)}</div>
+  <div class="rz-rows"><div class="h">מה משלמים לבנק בכל מסלול</div></div>
+  <table class="rz-cmp"><tr><th></th><th>רק ריבית</th><th>ריבית מצטברת</th><th>שפיצר</th></tr>
+  ${[['שיא בזמן הבנייה','maxBuild'],['בחודש שאחרי המסירה','afterDelivery'],['חוב ביום המסירה','atDelivery'],['ריבית עד המכירה','interest']].map(([l,k])=>`<tr><td>${l}</td>${[1,2,3].map(o=>`<td class="${o===p.option?'sel':''}">${fmt(t[o][k])}</td>`).join('')}</tr>`).join('')}</table>
+  ${r.S>420?'<div class="rz-warn">תקופה ארוכה מאוד, כדאי לבדוק את הנתונים</div>':''}
+  <canvas id="${X}chart"></canvas>`;
+  chart(X+'chart',r.debt,r.equityLine);
+}
+function renderB(){
+  const p=readB(), r=calcInvest(p);
+  $('Bres').innerHTML=`<h3>השורה התחתונה</h3>
+  <div class="rz-big"><div><small>רווח נקי בסוף הדרך</small><strong class="${r.profit<0?'neg':''}">${fmt(r.profit)}</strong></div>
+  <div><small>תשואה שנתית על ההון (IRR)</small><strong>${pc(r.irr)}</strong></div>
+  <div><small>הון עצמי בקנייה</small><strong>${fmt(r.equity)}</strong></div>
+  <div><small>תזרים חודשי אחרי משכנתא</small><strong class="${r.monthlyNet<0?'neg':''}">${fmt(r.monthlyNet)}</strong></div></div>
+  <div class="rz-rows"><div class="h">הקנייה</div>${R('מחיר הנכס',p.price)}${R('מס רכישה',r.tax)}${R('תיווך כולל מע"מ',r.buyBroker)}${R('עו"ד, יועץ ועוד',r.buyOther)}${R('עלות כוללת',r.totalCost)}
+  <div><span>אחוז מימון</span><span>${pc(r.ltv)}</span></div>
+  <div class="h">כל חודש</div>${R('החזר משכנתא',r.firstPay)}${R('רווח תפעולי חודשי (NOI)',r.noi/12)}<div><span>תשואה ברוטו / נטו</span><span>${pc(r.gross)} / ${pc(r.net)}</span></div>
+  ${R('ריבית לכל תקופת ההלוואה',r.totInterest)}
+  <div class="h">המכירה (חודש ${r.S})</div>${R('מחיר מכירה',r.salePrice)}${R('תיווך ועלויות מכירה',r.sellBroker+r.sellOther)}${R('מס שבח',r.shevah)}${R('סגירת יתרת המשכנתא',r.balAtSale)}
+  <div class="h">לאורך כל התקופה</div>${R('שכירות והכנסות שנכנסו',r.rentTot)}${R('הוצאות שוטפות',r.opexTot)}${R('תשלומים לבנק',r.mortTot)}
+  <div><span>תשואה כוללת על ההון</span><span>${pc(r.roi)}</span></div><div><span>תשואה ממוצעת לשנה</span><span>${pc(r.roiYear)}</span></div>
+  ${R('סה"כ כסף שיצא מהכיס',r.invested)}</div>
+  ${p.sellMonths>360?'<div class="rz-warn">החישוב מוגבל ל 360 חודשים</div>':''}
+  <canvas id="Bchart"></canvas>`;
+  chart('Bchart',r.debt,r.equityLine);
+}
+function render(){try{renderA('A')}catch(e){console.error(e)} try{renderA('C')}catch(e){console.error(e)} try{renderB()}catch(e){console.error(e)}}
+
+Object.entries(FIELDS).forEach(([box,fs])=>fs.forEach(f=>field(box,f)));
+Object.entries(LISTS).forEach(([l,rows])=>rows.forEach(r=>row(l,r)));
+document.addEventListener('input',e=>{const i=e.target; if(i.dataset&&i.dataset.t==='money'&&i.value.trim()!==''){const p=i.selectionStart,before=i.value.length;i.value=num(i.value).toLocaleString('he-IL');const d=i.value.length-before;try{i.setSelectionRange(p+d,p+d)}catch(_){}} render();});
+document.addEventListener('change',render);
+document.addEventListener('click',e=>{const b=e.target;
+  if(b.matches('.rz-seg button')){const s=b.parentElement;s.dataset.v=b.dataset.v;[...s.children].forEach(x=>x.classList.toggle('on',x===b));render();}
+  if(b.matches('.rz-del')){b.closest('tr').remove();render();}
+  if(b.dataset.add){row(b.dataset.add,[]);render();}
+  if(b.matches('.rz-tab')){document.querySelectorAll('.rz-tab').forEach(t=>t.classList.toggle('on',t===b));
+    ['A','B','C'].forEach(k=>$('tab'+k).classList.toggle('hide',b.dataset.tab!==k));render();}
+});
+window.addEventListener('resize',render);
+render();
+</script>
+</body>
+</html>

@@ -78,7 +78,12 @@ export default function Home() {
     // 1. Initial quick load from server backup (instant load, completely bypasses firestore offline/quota lock)
     setLoadingMedia(true);
     fetch("/api/articles")
-      .then((res) => (res.ok ? res.json() : []))
+      .then((res) => {
+        if (!res.ok) return [];
+        const ct = res.headers.get("content-type") || "";
+        if (!ct.includes("application/json")) return [];
+        return res.json();
+      })
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           const podcastsOnly = data.filter((item: any) => item.categoryId === "podcast" || item.category === "פודקאסטים");
