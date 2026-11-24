@@ -80,6 +80,8 @@ function ScrollAndAnalyticsTracker() {
       "/pinuy-binuy": `פינוי בינוי | ${siteName}`,
       "/scheduler": `תיאום פגישה | ${siteName}`,
       "/database": `ניהול מסד נתונים | ${siteName}`,
+      "/admin": `ניהול מאמרים ופודקאסטים | ${siteName}`,
+      "/admin/articles": `ניהול מאמרים ופודקאסטים | ${siteName}`,
     };
 
     document.title = titleMap[pathname] || siteName;
@@ -181,6 +183,8 @@ function AppContent() {
             <Route path="/pinuy-binuy" element={<PinuyBinuyLP />} />
             <Route path="/scheduler" element={<Scheduler />} />
             <Route path="/database" element={<DatabaseViewer />} />
+            <Route path="/admin" element={<Articles />} />
+            <Route path="/admin/articles" element={<Articles />} />
           </Routes>
         </Suspense>
       </main>

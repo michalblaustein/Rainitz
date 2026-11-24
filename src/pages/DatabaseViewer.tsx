@@ -19,8 +19,10 @@ import {
   Sparkles,
   ShieldCheck,
   ShieldAlert,
-  Play
+  Play,
+  Edit
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { collection, getDocs, doc, setDoc } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -440,6 +442,14 @@ export default function DatabaseViewer() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
+            <Link
+              to="/admin"
+              className="px-4 py-2.5 bg-white/10 hover:bg-white/15 border border-babun-accent/40 text-babun-accent rounded-xl text-sm font-bold flex items-center gap-2 transition-all"
+            >
+              <Edit size={16} />
+              <span>ניהול ועריכת מאמרים</span>
+            </Link>
+
             <button
               onClick={() => checkAndLoadData(false)}
               disabled={loading}

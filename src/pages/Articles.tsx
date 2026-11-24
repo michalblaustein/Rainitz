@@ -78,6 +78,10 @@ export default function Articles() {
   const navigate = useNavigate();
   const location = useLocation();
   const hasEditParam = searchParams.get("edit") === "true" || searchParams.get("admin") === "true";
+  const isAdminRoute =
+    location.pathname === "/admin" ||
+    location.pathname === "/admin/articles" ||
+    hasEditParam;
 
   const [activeCategory, setActiveCategory] = useState<string>(() => {
     const categoryParam = searchParams.get("category");
@@ -164,11 +168,25 @@ export default function Articles() {
   }, [articleIdParam, articlesList]);
 
   const handleSelectArticle = (article: any) => {
-    navigate(`/articles/${article.id}`);
+    if (isAdminRoute) {
+      navigate(`/articles/${article.id}?admin=true`);
+    } else {
+      navigate(`/articles/${article.id}`);
+    }
   };
 
   const handleCloseArticle = () => {
-    if (activeCategory && activeCategory !== "all") {
+    if (isAdminRoute) {
+      if (activeCategory && activeCategory !== "all") {
+        navigate(`/admin?category=${activeCategory}`);
+      } else {
+        navigate("/admin");
+      }
+      return;
+    }
+    if (activeCategory === "podcast") {
+      navigate("/podcasts");
+    } else if (activeCategory && activeCategory !== "all") {
       navigate(`/articles?category=${activeCategory}`);
     } else {
       navigate("/articles");
@@ -177,6 +195,7 @@ export default function Articles() {
 
   // Admin access control states
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
+  const showAdminUI = isAdminRoute && isAdminMode;
   const [showAdminLogin, setShowAdminLogin] = useState<boolean>(false);
   const [adminPass, setAdminPass] = useState<string>("");
   const [user, setUser] = useState<User | null>(null);
@@ -628,12 +647,14 @@ export default function Articles() {
     return () => unsubscribe();
   }, []);
 
-  // Auto-trigger admin login modal if ?edit=true or ?admin=true is passed in URL
+  // Auto-trigger admin login modal on dedicated admin route or when ?edit=true / ?admin=true is passed
   useEffect(() => {
-    if (hasEditParam && !isAdminMode) {
+    if (isAdminRoute && !isAdminMode) {
       setShowAdminLogin(true);
+    } else if (!isAdminRoute) {
+      setShowAdminLogin(false);
     }
-  }, [hasEditParam, isAdminMode]);
+  }, [isAdminRoute, isAdminMode]);
 
   // Handle Google authenticaton
   const handleGoogleLogin = async () => {
@@ -954,7 +975,7 @@ export default function Articles() {
                 {selectedArticle.category || "מאמר מקצועי"}
               </span>
 
-              {isAdminMode && selectedArticle.id && (
+              {showAdminUI && selectedArticle.id && (
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => {
@@ -1212,7 +1233,7 @@ export default function Articles() {
                 </a>
 
                 {/* Admin Quick Actions */}
-                {isAdminMode && selectedArticle.id && (
+                {showAdminUI && selectedArticle.id && (
                   <div className="pt-4 border-t border-zinc-200/80 space-y-2">
                     <span className="text-[11px] font-bold text-zinc-400 block">ניהול</span>
                     <button
@@ -1335,7 +1356,7 @@ export default function Articles() {
       </section>
 
       {/* ADMIN ACTION SUBHEADER */}
-      {isAdminMode && (
+      {showAdminUI && (
         <div className="bg-babun-primary/5 py-4 border-b border-babun-primary/10 text-right">
           <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-row-reverse flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2 flex-row-reverse text-babun-primary">
@@ -1443,39 +1464,43 @@ export default function Articles() {
             );
           })}
 
-          {/* Quick Refresh Content Button */}
-          <button
-            onClick={refreshAllArticles}
-            disabled={isRefreshing}
-            className="flex flex-row items-center gap-2 px-5 py-4 rounded-babun-md font-display font-bold text-xs md:text-sm bg-white text-babun-primary/70 hover:text-babun-primary border border-babun-primary/5 hover:border-babun-accent/40 shadow-xs cursor-pointer transition-all disabled:opacity-50"
-            title="רענן ומשוך כתבות עדכניות מהענן עכשיו"
-          >
-            <RefreshCw
-              size={16}
-              className={`text-babun-accent ${isRefreshing ? "animate-spin" : ""}`}
-            />
-            <span>{isRefreshing ? "מרענן..." : "רענן מאגר"}</span>
-          </button>
+          {isAdminRoute && (
+            <>
+              {/* Quick Refresh Content Button (Admin Only) */}
+              <button
+                onClick={refreshAllArticles}
+                disabled={isRefreshing}
+                className="flex flex-row items-center gap-2 px-5 py-4 rounded-babun-md font-display font-bold text-xs md:text-sm bg-white text-babun-primary/70 hover:text-babun-primary border border-babun-primary/5 hover:border-babun-accent/40 shadow-xs cursor-pointer transition-all disabled:opacity-50"
+                title="רענן ומשוך כתבות עדכניות מהענן עכשיו"
+              >
+                <RefreshCw
+                  size={16}
+                  className={`text-babun-accent ${isRefreshing ? "animate-spin" : ""}`}
+                />
+                <span>{isRefreshing ? "מרענן..." : "רענן מאגר"}</span>
+              </button>
 
-          {/* Quick Admin & Editor Entry Button */}
-          {!isAdminMode ? (
-            <button
-              onClick={() => setShowAdminLogin(true)}
-              className="flex flex-row items-center gap-2 px-5 py-4 rounded-babun-md font-display font-bold text-xs md:text-sm bg-white text-babun-primary hover:text-black border border-babun-primary/10 hover:border-babun-accent/60 shadow-xs cursor-pointer transition-all"
-              title="כניסה לעריכת והוספת מאמרים בעורך הטקסט המעוצב"
-            >
-              <Lock size={15} className="text-babun-accent" />
-              <span>עריכת מאמרים</span>
-            </button>
-          ) : (
-            <button
-              onClick={handleOpenAddForm}
-              className="flex flex-row items-center gap-2 px-5 py-4 rounded-babun-md font-display font-bold text-xs md:text-sm bg-babun-primary text-white hover:bg-black border border-babun-primary shadow-md cursor-pointer transition-all"
-              title="הוספת מאמר חדש עם עורך הטקסט המעוצב"
-            >
-              <Plus size={16} className="text-babun-accent" />
-              <span>הוספת מאמר חדש</span>
-            </button>
+              {/* Quick Admin & Editor Entry Button (Admin Only) */}
+              {!isAdminMode ? (
+                <button
+                  onClick={() => setShowAdminLogin(true)}
+                  className="flex flex-row items-center gap-2 px-5 py-4 rounded-babun-md font-display font-bold text-xs md:text-sm bg-white text-babun-primary hover:text-black border border-babun-primary/10 hover:border-babun-accent/60 shadow-xs cursor-pointer transition-all"
+                  title="כניסה לעריכת והוספת מאמרים בעורך הטקסט המעוצב"
+                >
+                  <Lock size={15} className="text-babun-accent" />
+                  <span>עריכת מאמרים</span>
+                </button>
+              ) : (
+                <button
+                  onClick={handleOpenAddForm}
+                  className="flex flex-row items-center gap-2 px-5 py-4 rounded-babun-md font-display font-bold text-xs md:text-sm bg-babun-primary text-white hover:bg-black border border-babun-primary shadow-md cursor-pointer transition-all"
+                  title="הוספת מאמר חדש עם עורך הטקסט המעוצב"
+                >
+                  <Plus size={16} className="text-babun-accent" />
+                  <span>הוספת מאמר חדש</span>
+                </button>
+              )}
+            </>
           )}
         </div>
 
@@ -1586,7 +1611,7 @@ export default function Articles() {
                             <ArrowLeft size={15} />
                           </button>
 
-                          {isAdminMode && activePod.id && (
+                          {showAdminUI && activePod.id && (
                             <button
                               onClick={(e) => handleEditArticleClick(activePod, e)}
                               className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 border border-amber-500/20 px-3.5 py-3 rounded-babun-sm text-xs font-bold flex items-center gap-1.5 cursor-pointer"
@@ -1709,7 +1734,7 @@ export default function Articles() {
                               </button>
                             </div>
 
-                            {isAdminMode && article.id && (
+                            {showAdminUI && article.id && (
                               <div className="flex items-center justify-between mt-3 pt-2 border-t border-babun-primary/5 border-dashed">
                                 <button
                                   onClick={(e) => {
@@ -1805,7 +1830,7 @@ export default function Articles() {
                           </div>
                         </div>
 
-                        {isAdminMode && firstArticle.id && (
+                        {showAdminUI && firstArticle.id && (
                           <div className="flex items-center justify-between mt-4 pt-4 border-t border-babun-primary/5">
                             <button
                               onClick={(e) => {
@@ -1901,7 +1926,7 @@ export default function Articles() {
                               </div>
                             </div>
 
-                            {isAdminMode && article.id && (
+                            {showAdminUI && article.id && (
                               <div className="flex items-center justify-between mt-4 pt-2 border-t border-babun-primary/5 border-dashed">
                                 <button
                                   onClick={(e) => {
@@ -1942,8 +1967,8 @@ export default function Articles() {
 
       </div>
 
-      {/* FLOATING ADMIN LOGIN BUTTON */}
-      {!isAdminMode && (
+      {/* FLOATING ADMIN LOGIN BUTTON (Dedicated Admin Route Only) */}
+      {isAdminRoute && !isAdminMode && (
         <button
           onClick={() => setShowAdminLogin(true)}
           className="fixed bottom-6 right-6 z-40 bg-babun-primary text-white hover:text-babun-accent hover:bg-black px-4 py-3 rounded-full shadow-2xl transition-all duration-300 backdrop-blur-md cursor-pointer flex items-center gap-2 group border border-white/20"
