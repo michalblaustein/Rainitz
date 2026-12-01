@@ -26,7 +26,7 @@ export default function Navbar() {
   }, []);
 
   const isHomePage = location.pathname === "/";
-  const darkHeroPages = ["/courses", "/consulting", "/calculators", "/book", "/articles", "/podcasts", "/weekly", "/admin", "/admin/articles", "/about", "/contact"];
+  const darkHeroPages = ["/courses", "/consulting", "/booking", "/book-meeting", "/scheduler", "/calculators", "/book", "/articles", "/podcasts", "/weekly", "/admin", "/admin/articles", "/about", "/contact"];
   const hasDarkHero = isHomePage || darkHeroPages.includes(location.pathname);
 
   const isLinkActive = (path: string) => {

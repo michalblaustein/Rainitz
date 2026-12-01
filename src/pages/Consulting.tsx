@@ -607,7 +607,7 @@ export default function Consulting() {
               </h2>
               
               <p className="text-babun-primary/80 font-medium text-base leading-relaxed">
-                מלאו את פרטיכם ותעברו לדף תשלום, מיד אחרי אישור התשלום תוכלו לקבוע פגישה בזמן שנוח לכם.
+                מלאו את פרטיכם ותעברו לדף תשלום. לאחר אישור התשלום יצרו אתכם קשר לקביעת מועד לפגישה.
               </p>
             </div>
 
@@ -717,6 +717,10 @@ export default function Consulting() {
                         </>
                       )}
                     </button>
+
+                    <p className="text-center text-xs font-medium text-babun-primary/70">
+                      לאחר אישור התשלום יצרו אתכם קשר לקביעת מועד לפגישה
+                    </p>
 
                     {isSubmitting && (
                       <div className="text-center pt-1 animate-fadeIn">

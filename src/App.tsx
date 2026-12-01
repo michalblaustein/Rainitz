@@ -78,7 +78,7 @@ function ScrollAndAnalyticsTracker() {
       "/about": `אודות | ${siteName}`,
       "/contact": `צור קשר | ${siteName}`,
       "/pinuy-binuy": `פינוי בינוי | ${siteName}`,
-      "/scheduler": `תיאום פגישה | ${siteName}`,
+      "/scheduler": `אישור תשלום | ${siteName}`,
       "/database": `ניהול מסד נתונים | ${siteName}`,
       "/admin": `ניהול מאמרים ופודקאסטים | ${siteName}`,
       "/admin/articles": `ניהול מאמרים ופודקאסטים | ${siteName}`,
