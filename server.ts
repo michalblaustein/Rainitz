@@ -429,6 +429,80 @@ async function startServer() {
     }
   });
 
+  // Read Firebase Web API key from config/env for ID token verification
+  let cachedFirebaseApiKey = process.env.VITE_FIREBASE_API_KEY || "";
+  function getFirebaseApiKey(): string {
+    if (!cachedFirebaseApiKey) {
+      const configPaths = [
+        path.join(process.cwd(), "firebase-applet-config.json"),
+        path.join(__dirname, "firebase-applet-config.json"),
+      ];
+      for (const cp of configPaths) {
+        try {
+          if (fs.existsSync(cp)) {
+            const cfg = JSON.parse(fs.readFileSync(cp, "utf-8"));
+            if (cfg?.apiKey) {
+              cachedFirebaseApiKey = cfg.apiKey;
+              break;
+            }
+          }
+        } catch (e) {}
+      }
+    }
+    return cachedFirebaseApiKey;
+  }
+
+  // Verify Firebase Auth ID token via Google Identity Toolkit and require authorized admin email
+  async function requireVerifiedAdmin(req: express.Request, res: express.Response): Promise<boolean> {
+    const authHeader = req.headers.authorization || "";
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!match || !match[1]) {
+      res.status(401).json({ error: "נדרשת התחברות עם חשבון Google מורשה" });
+      return false;
+    }
+
+    const idToken = match[1].trim();
+    const apiKey = getFirebaseApiKey();
+    if (!apiKey) {
+      res.status(500).json({ error: "Firebase auth configuration missing" });
+      return false;
+    }
+
+    try {
+      const verifyRes = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        }
+      );
+
+      if (!verifyRes.ok) {
+        res.status(401).json({ error: "אסימון הזדהות אינו תקין או פג תוקף" });
+        return false;
+      }
+
+      const verifyData: any = await verifyRes.json();
+      const user = verifyData?.users?.[0];
+      const allowedAdmins = ["michal@extraplus.co.il", "r0504141516@gmail.com"];
+      if (
+        !user ||
+        !user.emailVerified ||
+        !allowedAdmins.includes(String(user.email || "").toLowerCase())
+      ) {
+        res.status(403).json({ error: "אין הרשאת מנהל לביצוע פעולה זו" });
+        return false;
+      }
+
+      return true;
+    } catch (err) {
+      console.error("Token verification error:", err);
+      res.status(401).json({ error: "שגיאה באימות הזהות" });
+      return false;
+    }
+  }
+
   // Server-side Firestore initialization for guaranteed cross-device synchronization
   let serverFirestoreDb: any = null;
   function getServerFirestore() {
@@ -583,8 +657,9 @@ async function startServer() {
     }
   });
 
-  // Dedicated single-article save endpoint: saves to disk + memory + writes directly to Cloud Firestore!
+  // Dedicated single-article save endpoint: requires verified Google Admin token
   app.post("/api/articles/save", async (req, res) => {
+    if (!(await requireVerifiedAdmin(req, res))) return;
     try {
       const article = req.body;
       if (!article || !article.id) {
@@ -625,8 +700,9 @@ async function startServer() {
     }
   });
 
-  // Dedicated article delete endpoint: deletes from memory + disk + deletes from Cloud Firestore
+  // Dedicated article delete endpoint: requires verified Google Admin token
   app.post("/api/articles/delete", async (req, res) => {
+    if (!(await requireVerifiedAdmin(req, res))) return;
     try {
       const { id } = req.body;
       if (!id) {
@@ -657,8 +733,9 @@ async function startServer() {
     }
   });
 
-  // API route to sync/save articles to server-side backup from the client (supports bulk array or single item)
+  // API route to sync/save articles to server-side backup: requires verified Google Admin token
   app.post("/api/articles/sync", async (req, res) => {
+    if (!(await requireVerifiedAdmin(req, res))) return;
     try {
       const payload = req.body;
       let incomingArticles: any[] = [];
@@ -708,8 +785,9 @@ async function startServer() {
     }
   });
 
-  // AI OCR extraction endpoint for articles
+  // AI OCR extraction endpoint for articles: requires verified Google Admin token
   app.post("/api/articles/ocr", async (req, res) => {
+    if (!(await requireVerifiedAdmin(req, res))) return;
     try {
       const { imageUrl, base64, mimeType } = req.body;
       let imgData = "";

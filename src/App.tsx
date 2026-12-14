@@ -120,31 +120,14 @@ function AppContent() {
         })
         .then((serverData) => {
           if (!Array.isArray(serverData) || serverData.length === 0) return;
-          
+
           let localList: any[] = [];
           try {
             const cached = localStorage.getItem("babun_articles_cache");
             if (cached) localList = JSON.parse(cached);
           } catch (e) {}
 
-          const serverIds = new Set(serverData.map((s: any) => s.id));
-          const missingOnServer = (Array.isArray(localList) ? localList : []).filter((l: any) => !serverIds.has(l.id));
-
-          if (missingOnServer.length > 0) {
-            // Push any local articles to server
-            const combined = [...serverData, ...missingOnServer].map((a: any) => {
-              const { _source, ...rest } = a;
-              return rest;
-            });
-            localStorage.setItem("babun_articles_cache", JSON.stringify(combined));
-            window.dispatchEvent(new CustomEvent("articles_updated", { detail: combined }));
-            fetch("/api/articles/sync", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(combined),
-            }).catch(() => {});
-          } else if (serverData.length > (localList?.length || 0)) {
-            // Server has more/newer articles - update local cache immediately!
+          if (serverData.length >= (localList?.length || 0)) {
             localStorage.setItem("babun_articles_cache", JSON.stringify(serverData));
             window.dispatchEvent(new CustomEvent("articles_updated", { detail: serverData }));
           }

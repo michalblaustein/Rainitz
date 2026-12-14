@@ -6,18 +6,22 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // 3. Helper Primitives
+    // 1. Helper Primitives
     function isSignedIn() {
       return request.auth != null;
     }
 
     function isAdmin() {
-      // Relaxed for development and passcode-bypass ("reinitz2026") support to ensure smooth administrative control
-      return true;
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email in ['michal@extraplus.co.il', 'r0504141516@gmail.com'] ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function incoming() {
@@ -26,46 +30,49 @@ service cloud.firestore {
 
     // 2. Validation Blueprints
     function isValidLead(data) {
-      return data.keys().hasAll(['name', 'email', 'phone', 'createdAt']) && 
+      return data.keys().hasAll(['name', 'email', 'phone', 'createdAt']) &&
              data.keys().size() >= 4 &&
-             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
-             data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
-             data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 15 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 100 &&
+             data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 20 &&
              data.createdAt == request.time;
     }
 
     function isValidSubscriber(data) {
       return data.keys().hasAll(['email', 'createdAt']) &&
              data.keys().size() >= 2 &&
-             data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 100 &&
              data.createdAt == request.time;
     }
 
     function isValidCourseSignup(data) {
       return data.keys().hasAll(['name', 'email', 'phone', 'courseType', 'createdAt']) &&
              data.keys().size() >= 5 &&
-             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
-             data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
-             data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 15 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 20 &&
              data.courseType in ['physical', 'digital'] &&
              data.createdAt == request.time;
     }
 
     function isValidArticle(data) {
-      return data.keys().hasAll(['title', 'category', 'categoryId', 'date', 'image', 'content', 'createdAt']) &&
-             data.keys().size() >= 7 &&
-             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+      return data.keys().hasAll(['title', 'category', 'categoryId', 'date', 'image', 'content']) &&
+             data.keys().hasOnly(['id', 'title', 'category', 'categoryId', 'date', 'image', 'innerImage', 'content', 'link', 'summary', 'createdAt', 'updatedAt']) &&
+             (!data.keys().hasAny(['id']) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128)) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 300 &&
              data.category in ['טור שבועי', 'כתבות ומאמרים', 'פודקאסטים', 'קווי מידע'] &&
              data.categoryId in ['weekly', 'articles', 'podcast', 'kavei'] &&
              data.date is string && data.date.size() > 0 && data.date.size() <= 30 &&
              data.image is string && data.image.size() > 0 && data.image.size() <= 1000000 &&
-             data.content is string && data.content.size() > 0 && data.content.size() <= 100000 &&
-             (data.keys().hasAny(['link']) ? (data.link is string && data.link.size() <= 1000) : true) &&
-             (data.keys().hasAny(['innerImage']) ? (data.innerImage is string && data.innerImage.size() <= 1000000) : true) &&
-             (resource == null ? data.createdAt == request.time : data.createdAt == resource.data.createdAt);
-     }
+             data.content is string && data.content.size() > 0 && data.content.size() <= 500000 &&
+             (!data.keys().hasAny(['link']) || (data.link is string && data.link.size() <= 1000)) &&
+             (!data.keys().hasAny(['innerImage']) || (data.innerImage is string && data.innerImage.size() <= 1000000)) &&
+             (!data.keys().hasAny(['summary']) || (data.summary is string && data.summary.size() <= 2000)) &&
+             (!data.keys().hasAny(['createdAt']) || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!data.keys().hasAny(['updatedAt']) || data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
 
-    // 1. Master Gate Collection Rules
+    // 3. Collection Rules
     match /leads/{leadId} {
       allow create: if isValidId(leadId) && isValidLead(incoming());
       allow read, update, delete: if isAdmin();
@@ -101,6 +108,11 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    match /book_waiting_list/{id} {
+      allow create: if isValidId(id);
+      allow read, update, delete: if isAdmin();
+    }
+
     match /applications/{id} {
       allow create: if isValidId(id);
       allow read, update, delete: if isAdmin();
@@ -112,14 +124,16 @@ service cloud.firestore {
     }
 
     match /articles/{articleId} {
-      allow read: if true;
-      allow create, update, delete: if true;
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidId(articleId) && isValidArticle(incoming());
+      allow update: if isAdmin() && isValidId(articleId) && isValidArticle(incoming());
+      allow delete: if isAdmin() && isValidId(articleId);
     }
 
-    // Admins collection - managed manually or via Firebase Console for now
+    // Admins collection - managed via Firebase Console only
     match /admins/{adminId} {
       allow read: if isSignedIn() && request.auth.uid == adminId;
-      allow write: if false; // Only manageable via console
+      allow write: if false;
     }
   }
 }

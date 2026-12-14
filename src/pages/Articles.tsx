@@ -197,7 +197,6 @@ export default function Articles() {
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
   const showAdminUI = isAdminRoute && isAdminMode;
   const [showAdminLogin, setShowAdminLogin] = useState<boolean>(false);
-  const [adminPass, setAdminPass] = useState<string>("");
   const [user, setUser] = useState<User | null>(null);
   const [errorMsg, setErrorMsg] = useState<string>("");
 
@@ -557,24 +556,6 @@ export default function Articles() {
         if (Array.isArray(serverData) && serverData.length > 0) {
           applyArticles(serverData, "serverApi");
         }
-
-        // Check if this computer has extra local articles that server lacks
-        let localData: any[] = [];
-        try {
-          const cached = localStorage.getItem("babun_articles_cache");
-          if (cached) localData = JSON.parse(cached);
-        } catch (e) {}
-
-        const serverIds = new Set((serverData || []).map((d: any) => d.id));
-        const extraLocal = (Array.isArray(localData) ? localData : []).filter((d: any) => !serverIds.has(d.id));
-
-        if (extraLocal.length > 0) {
-          fetch("/api/articles/sync", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(extraLocal),
-          }).catch(() => {});
-        }
       })
       .catch((err) => {
         console.warn("Server-side articles API check:", err);
@@ -595,13 +576,6 @@ export default function Articles() {
               ...doc.data(),
             }));
             applyArticles(docs, "firestoreLive");
-            
-            // Sync to server backup
-            fetch("/api/articles/sync", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(docs),
-            }).catch(() => {});
           } else {
             setLoading(false);
           }
@@ -635,13 +609,21 @@ export default function Articles() {
     };
   }, []);
 
+  const isAuthorizedAdminEmail = (email?: string | null) =>
+    Boolean(email && ["michal@extraplus.co.il", "r0504141516@gmail.com"].includes(email.toLowerCase()));
+
   // Sync auth state with Firebase Auth
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      // If user is logged in, auto authorize if email is correct
-      if (currentUser && currentUser.email === "michal@extraplus.co.il") {
+      if (
+        currentUser &&
+        isAuthorizedAdminEmail(currentUser.email) &&
+        currentUser.emailVerified
+      ) {
         setIsAdminMode(true);
+      } else {
+        setIsAdminMode(false);
       }
     });
     return () => unsubscribe();
@@ -656,35 +638,39 @@ export default function Articles() {
     }
   }, [isAdminRoute, isAdminMode]);
 
-  // Handle Google authenticaton
+  // Helper to attach verified Firebase ID token to admin API requests
+  const getAdminAuthHeaders = async (): Promise<Record<string, string>> => {
+    const token = await auth.currentUser?.getIdToken();
+    return token
+      ? {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        }
+      : { "Content-Type": "application/json" };
+  };
+
+  // Handle Google authentication (only authorized Google admin account)
   const handleGoogleLogin = async () => {
     setErrorMsg("");
     try {
       const provider = new GoogleAuthProvider();
-      // Optional: request Workspace Drive scope if needed, but not required for simple upload
       const result = await signInWithPopup(auth, provider);
-      setUser(result.user);
-      if (result.user.email === "michal@extraplus.co.il") {
+      if (
+        isAuthorizedAdminEmail(result.user.email) &&
+        result.user.emailVerified
+      ) {
+        setUser(result.user);
         setIsAdminMode(true);
         setShowAdminLogin(false);
       } else {
-        // We will grant admin access for preview testing if user is logged in and types the preview bypass!
-        setErrorMsg("החשבון מחובר, אך אינו מוגדר כמנהל מערכת בבסיס הנתונים.");
+        await signOut(auth);
+        setUser(null);
+        setIsAdminMode(false);
+        setErrorMsg("החשבון אינו מוגדר כמנהל מערכת מורשה.");
       }
     } catch (err: any) {
       console.error("Google Auth error:", err);
       setErrorMsg("ההתחברות נכשלה. אנא נסה שנית.");
-    }
-  };
-
-  // Fast Passcode Bypass for User Tests (zero friction previewing)
-  const handlePasscodeLogin = () => {
-    if (adminPass.trim() === "reinitz2026") {
-      setIsAdminMode(true);
-      setShowAdminLogin(false);
-      setErrorMsg("");
-    } else {
-      setErrorMsg("קוד מנהל שגוי. להדגמה השתמש בקוד: reinitz2026");
     }
   };
 
@@ -696,18 +682,32 @@ export default function Articles() {
 
   // Delete all articles/podcasts in database to start from scratch
   const handleDeleteAllArticles = async () => {
+    if (!isAdminMode || !auth.currentUser) {
+      setShowAdminLogin(true);
+      return;
+    }
     if (!window.confirm("האם אתה בטוח שברצונך למחוק את כל הכתבות והפודקאסטים מבסיס הנתונים? פעולה זו תשלים ניקוי מלא ואינה הפיכה!")) {
       return;
     }
     setLoading(true);
     try {
+      const headers = await getAdminAuthHeaders();
       let count = 0;
       for (const item of articlesList) {
         if (item.id) {
           await deleteDoc(doc(db, "articles", item.id));
+          await fetch("/api/articles/delete", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ id: item.id }),
+          }).catch(() => {});
           count++;
         }
       }
+      setArticlesList([]);
+      try {
+        localStorage.removeItem("babun_articles_cache");
+      } catch (e) {}
       alert(`כל ${count} התכנים נמחקו בהצלחה מבסיס הנתונים! כעת המערכת ריקה ומוכנה לעבודה מן היסוד.`);
     } catch (err: any) {
       console.error("Delete all error:", err);
@@ -740,9 +740,10 @@ export default function Articles() {
         7000,
       );
 
+      const headers = await getAdminAuthHeaders();
       const response = await fetch("/api/articles/ocr", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ imageUrl: activeOcrImage.trim() }),
       });
 
@@ -838,11 +839,13 @@ export default function Articles() {
         createdAt: new Date().toISOString(),
       };
 
-      // 1. Guaranteed server-side save (saves to disk, in-memory, AND writes to Cloud Firestore on backend!)
+      const headers = await getAdminAuthHeaders();
+
+      // 1. Guaranteed server-side save (saves to disk and in-memory cache)
       try {
         await fetch("/api/articles/save", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify(fullRecord),
         });
       } catch (srvErr) {
@@ -889,11 +892,13 @@ export default function Articles() {
       return;
 
     try {
-      // 1. Server delete (removes from memory, disk, and Cloud Firestore)
+      const headers = await getAdminAuthHeaders();
+
+      // 1. Server delete (removes from memory and disk)
       try {
         await fetch("/api/articles/delete", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({ id }),
         });
       } catch (srvErr) {
@@ -2048,8 +2053,8 @@ export default function Articles() {
                 </div>
               )}
 
-              <div className="space-y-6">
-                {/* Method A: Google sign in */}
+              <div className="space-y-4">
+                {/* Google Sign-In Only */}
                 <div>
                   <button
                     onClick={handleGoogleLogin}
@@ -2080,44 +2085,8 @@ export default function Articles() {
                     </svg>
                     <span>התחבר עם חשבון Google</span>
                   </button>
-                  <p className="text-[10px] text-babun-primary/40 text-center mt-2">
-                    הכניסה מוגדרת למייל: michal@extraplus.co.il
-                  </p>
-                </div>
-
-                <div className="relative flex py-2 items-center">
-                  <div className="flex-grow border-t border-babun-primary/10"></div>
-                  <span className="flex-shrink mx-4 text-xs font-semibold text-babun-primary/30 uppercase">
-                    או קוד הדגמה מהיר
-                  </span>
-                  <div className="flex-grow border-t border-babun-primary/10"></div>
-                </div>
-
-                {/* Method B: Fast admin bypass code */}
-                <div>
-                  <label className="block text-xs font-bold font-display text-babun-primary mb-2">
-                    קוד מנהל מהיר (עבור הפירסום המיידי):
-                  </label>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handlePasscodeLogin}
-                      className="bg-babun-primary text-white hover:bg-babun-primary/95 text-xs font-bold px-5 py-3 rounded-babun-sm cursor-pointer shadow-md"
-                    >
-                      כניסה
-                    </button>
-                    <input
-                      type="password"
-                      placeholder="הקלד קוד מנהל לדוגמה..."
-                      value={adminPass}
-                      onChange={(e) => setAdminPass(e.target.value)}
-                      className="flex-grow border border-babun-primary/15 rounded-babun-sm px-4 py-3 text-xs text-right focus:outline-hidden focus:border-babun-accent focus:ring-1 focus:ring-babun-accent bg-babun-light/50"
-                    />
-                  </div>
-                  <p className="text-[10px] text-babun-primary/45 mt-2 text-right">
-                    קוד לדוגמה מהיר:{" "}
-                    <span className="font-mono bg-babun-primary/5 px-1 rounded-sm text-yellow-700">
-                      reinitz2026
-                    </span>
+                  <p className="text-[11px] text-babun-primary/50 text-center mt-3">
+                    הגישה לניהול התכנים מוגבלת לחשבון המנהל המורשה בלבד.
                   </p>
                 </div>
               </div>

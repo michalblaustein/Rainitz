@@ -25,11 +25,13 @@ import {
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { collection, getDocs, doc, setDoc } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, User } from "firebase/auth";
+import { db, auth } from "../lib/firebase";
 import { defaultSeedArticles } from "../data/defaultArticles";
 import UniversalMediaPlayer from "../components/common/UniversalMediaPlayer";
 
 export default function DatabaseViewer() {
+  const [adminUser, setAdminUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<"all" | "cloud" | "unsynced" | "raw">("all");
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -220,9 +222,54 @@ export default function DatabaseViewer() {
     setLoading(false);
   };
 
+  const isAuthorizedAdminEmail = (email?: string | null) =>
+    Boolean(email && ["michal@extraplus.co.il", "r0504141516@gmail.com"].includes(email.toLowerCase()));
+
   useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (
+        currentUser &&
+        isAuthorizedAdminEmail(currentUser.email) &&
+        currentUser.emailVerified
+      ) {
+        setAdminUser(currentUser);
+      } else {
+        setAdminUser(null);
+      }
+    });
     checkAndLoadData(false);
+    return () => unsubscribe();
   }, []);
+
+  const ensureAdminAuth = async (): Promise<Record<string, string> | null> => {
+    let user = auth.currentUser;
+    if (
+      !user ||
+      !isAuthorizedAdminEmail(user.email) ||
+      !user.emailVerified
+    ) {
+      try {
+        const result = await signInWithPopup(auth, new GoogleAuthProvider());
+        user = result.user;
+        if (
+          !isAuthorizedAdminEmail(user.email) ||
+          !user.emailVerified
+        ) {
+          alert("פעולה זו מותרת רק לחשבון המנהל המורשה (Google).");
+          return null;
+        }
+        setAdminUser(user);
+      } catch (err) {
+        alert("נדרשת התחברות עם חשבון Google מורשה כדי לבצע סנכרון.");
+        return null;
+      }
+    }
+    const token = await user.getIdToken();
+    return {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    };
+  };
 
   // Reset local cache and reload fresh from cloud
   const handleClearLocalCacheAndReload = async () => {
@@ -237,6 +284,9 @@ export default function DatabaseViewer() {
 
   // Upload all local unsynced articles to Firebase Firestore
   const handleForceSyncToServer = async () => {
+    const headers = await ensureAdminAuth();
+    if (!headers) return;
+
     setSyncing(true);
     setSyncNotice(null);
     setSyncProgress(null);
@@ -279,7 +329,7 @@ export default function DatabaseViewer() {
       try {
         await fetch("/api/articles/sync", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify(localArticles),
         });
       } catch (e) {}
@@ -308,6 +358,9 @@ export default function DatabaseViewer() {
 
   // Sync a single article directly to Firestore
   const handleSyncSingleArticle = async (item: any) => {
+    const headers = await ensureAdminAuth();
+    if (!headers) return;
+
     setSyncing(true);
     setSyncNotice(null);
     const cleaned = cleanArticle(item);
@@ -324,7 +377,7 @@ export default function DatabaseViewer() {
       try {
         await fetch("/api/articles/save", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify(cleaned),
         });
       } catch (e) {}
@@ -343,6 +396,11 @@ export default function DatabaseViewer() {
   const handleImportJSON = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const headers = await ensureAdminAuth();
+    if (!headers) {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
@@ -367,6 +425,14 @@ export default function DatabaseViewer() {
           }
         }
       }
+
+      try {
+        await fetch("/api/articles/sync", {
+          method: "POST",
+          headers,
+          body: JSON.stringify(parsed),
+        });
+      } catch (e) {}
 
       try {
         localStorage.setItem("babun_articles_cache", JSON.stringify(parsed));
