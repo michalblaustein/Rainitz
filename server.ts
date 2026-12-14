@@ -98,6 +98,53 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  app.disable("x-powered-by");
+
+  // Security headers middleware
+  app.use((req, res, next) => {
+    const isDev = process.env.NODE_ENV !== "production";
+    const isAiStudio = Boolean(process.env.K_SERVICE);
+
+    res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()");
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+
+    if (!isDev && !isAiStudio) {
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    }
+
+    const frameAncestors =
+      isDev || isAiStudio
+        ? "frame-ancestors 'self' https://aistudio.google.com https://*.google.com"
+        : "frame-ancestors 'self'";
+
+    const scriptSrc = isDev
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com"
+      : "script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com";
+
+    const csp = [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "form-action 'self' https://formsubmit.co https://plando.co.il https://secure.cardcom.solutions",
+      frameAncestors,
+      scriptSrc,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https:",
+      "media-src 'self' blob: data: https:",
+      "frame-src 'self' https:",
+      "connect-src 'self' https: wss:",
+      "worker-src 'self' blob:",
+      ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    ].join("; ");
+
+    res.setHeader("Content-Security-Policy", csp);
+    next();
+  });
+
   // Set payload size limits to allow base64 images and large articles batches
   app.use(express.json({ limit: "100mb" }));
   app.use(express.urlencoded({ limit: "100mb", extended: true }));
