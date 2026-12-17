@@ -37,7 +37,7 @@ try {
 
 export const db = dbInstance;
 
-export const auth = getAuth();
+export const auth = getAuth(app);
 
 // Error handler helper
 export enum OperationType {

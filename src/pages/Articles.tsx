@@ -654,6 +654,7 @@ export default function Articles() {
     setErrorMsg("");
     try {
       const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
       const result = await signInWithPopup(auth, provider);
       if (
         isAuthorizedAdminEmail(result.user.email) &&
@@ -663,14 +664,43 @@ export default function Articles() {
         setIsAdminMode(true);
         setShowAdminLogin(false);
       } else {
-        await signOut(auth);
+        const triedEmail = result.user.email || "";
+        await signOut(auth).catch(() => {});
         setUser(null);
         setIsAdminMode(false);
-        setErrorMsg("החשבון אינו מוגדר כמנהל מערכת מורשה.");
+        setErrorMsg(
+          `החשבון (${triedEmail || "לא ידוע"}) אינו מוגדר כמנהל מערכת מורשה.`
+        );
       }
     } catch (err: any) {
       console.error("Google Auth error:", err);
-      setErrorMsg("ההתחברות נכשלה. אנא נסה שנית.");
+      const code = err?.code || "";
+      const host = typeof window !== "undefined" ? window.location.hostname : "";
+      if (code === "auth/unauthorized-domain") {
+        setErrorMsg(
+          `הדומיין הנוכחי (${host}) אינו מאושר עדיין בהגדרות Firebase Authentication. יש להוסיף את "${host}" תחת Authorized domains במסוף Firebase.`
+        );
+      } else if (code === "auth/popup-blocked") {
+        setErrorMsg(
+          "הדפדפן חסם את חלון ההתחברות של Google. יש לאפשר חלונות קופצים (Pop-ups) לאתר זה או לפתוח את העמוד בלשונית חדשה ולנסות שוב."
+        );
+      } else if (code === "auth/popup-closed-by-user") {
+        setErrorMsg(
+          "חלון ההתחברות נסגר לפני השלמת הכניסה. אנא נסה שנית ואשר את הבחירה בחשבון Google."
+        );
+      } else if (code === "auth/cancelled-popup-request") {
+        setErrorMsg("בקשת התחברות קודמת בוטלה. אנא לחץ שוב פעם אחת.");
+      } else if (code === "auth/operation-not-allowed") {
+        setErrorMsg(
+          "התחברות באמצעות Google אינה מופעלת כרגע בפרויקט Firebase (Authentication → Sign-in method)."
+        );
+      } else if (code === "auth/network-request-failed") {
+        setErrorMsg("שגיאת תקשורת מול שרתי Google. בדוק את החיבור ונסה שוב.");
+      } else {
+        setErrorMsg(
+          `ההתחברות נכשלה (${code || err?.message || "שגיאה לא ידועה"}). אנא נסה שנית.`
+        );
+      }
     }
   };
 

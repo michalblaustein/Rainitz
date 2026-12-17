@@ -249,18 +249,28 @@ export default function DatabaseViewer() {
       !user.emailVerified
     ) {
       try {
-        const result = await signInWithPopup(auth, new GoogleAuthProvider());
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        const result = await signInWithPopup(auth, provider);
         user = result.user;
         if (
           !isAuthorizedAdminEmail(user.email) ||
           !user.emailVerified
         ) {
-          alert("פעולה זו מותרת רק לחשבון המנהל המורשה (Google).");
+          setSyncNotice(`החשבון (${user.email || "לא ידוע"}) אינו מורשה לביצוע סנכרון.`);
           return null;
         }
         setAdminUser(user);
-      } catch (err) {
-        alert("נדרשת התחברות עם חשבון Google מורשה כדי לבצע סנכרון.");
+      } catch (err: any) {
+        const code = err?.code || "";
+        const host = typeof window !== "undefined" ? window.location.hostname : "";
+        if (code === "auth/unauthorized-domain") {
+          setSyncNotice(`הדומיין (${host}) אינו מאושר עדיין ב-Firebase Authorized domains.`);
+        } else if (code === "auth/popup-blocked") {
+          setSyncNotice("הדפדפן חסם את חלון ההתחברות של Google. יש לאפשר חלונות קופצים ולנסות שוב.");
+        } else {
+          setSyncNotice(`נדרשת התחברות עם חשבון Google מורשה כדי לבצע סנכרון (${code || "נסה שנית"}).`);
+        }
         return null;
       }
     }

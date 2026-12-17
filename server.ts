@@ -109,7 +109,6 @@ async function startServer() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()");
-    res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
 
     if (!isDev && !isAiStudio) {
       res.setHeader("X-Frame-Options", "SAMEORIGIN");
@@ -121,8 +120,8 @@ async function startServer() {
         : "frame-ancestors 'self'";
 
     const scriptSrc = isDev
-      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com"
-      : "script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com";
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com https://accounts.google.com"
+      : "script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com https://accounts.google.com";
 
     const csp = [
       "default-src 'self'",
