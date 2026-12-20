@@ -805,7 +805,7 @@ export default function Courses() {
 
               <div>
                 <a
-                  href="https://rainitz.ravpage.co.il/lo-mehakim-ladira?ref=atar1"
+                  href="https://plando.co.il/self_services/embed_store/25734?ak=597df96284d52e5dd3be33b6ff7afc68"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-4 px-6 rounded-2xl text-lg font-black transition-all duration-300 flex items-center justify-center gap-2 shadow-lg group cursor-pointer bg-babun-accent text-babun-primary hover:bg-babun-accent/90"
@@ -827,41 +827,44 @@ export default function Courses() {
                     <Video size={28} className="text-babun-primary" />
                   </div>
                   <div className="text-left bg-babun-primary/5 px-4 py-2 rounded-2xl border border-babun-primary/5">
-                    <span className="text-xs text-zinc-500 font-bold block">רישום מוקדם</span>
-                    <span className="text-2xl font-black text-babun-primary font-display">2,500 ₪</span>
+                    <span className="text-xs text-zinc-500 font-bold block">מחיר מיוחד</span>
+                    <span className="text-2xl font-black text-babun-primary font-display">288 ₪</span>
                   </div>
                 </div>
 
                 <h3 className="text-2xl md:text-3xl font-display font-black text-babun-primary mb-3">
-                  קורס דיגיטלי
+                  קורס פינוי בינוי
                 </h3>
                 <span className="inline-block px-3 py-1 bg-babun-accent text-babun-primary text-xs font-black rounded-full mb-6">
-                  הטבה לרישום מוקדם
+                  קורס דיגיטלי בזום
                 </span>
 
-                <p className="text-zinc-600 text-base leading-relaxed mb-6 font-light">
-                  המסלול המושלם ללמידה עצמית דינמית בקצב שלכם ובמחשב שלכם. הרשמו עכשיו ללא כל התחייבות כספית כדי לשריין את הטבת הרישום המוקדם במועד ההשקה הקרוב.
-                </p>
+                <div className="text-zinc-600 text-base leading-relaxed mb-6 font-light space-y-3">
+                  <p>
+                    אחרי שראינו איך אשליית ה-20:80 התפוצצה, אני מזהה עכשיו את אותו דפוס חוזר בדיוק. הפעם זה קורה סביב מתחמי הפינוי-בינוי.
+                  </p>
+                  <p>
+                    שלא תבינו לא נכון: פינוי-בינוי הוא כנראה מנוע ההשבחה הגדול ביותר של עולם הנדל&quot;ן בעשור הקרוב.
+                  </p>
+                  <p>
+                    אבל בדיוק כמו בסיבוב הקודם, משקיעים פשוט קונים את החלום, במקום לקנות את העסקה.
+                  </p>
+                  <p>
+                    המטרה היא לתת לכם את הידע, הכלים והביטחון לקבל החלטות טובות יותר עבורכם ועבור הכסף שלכם.
+                  </p>
+                </div>
 
                 <div className="space-y-3 pt-4 border-t border-zinc-100 mb-8 text-sm text-zinc-700">
                   <div className="flex items-center gap-2">
                     <Check size={18} className="text-babun-primary shrink-0" />
-                    <span>6 מפגשים מצולמים באיכות HD מסודרים פרקטית</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check size={18} className="text-babun-primary shrink-0" />
-                    <span>חומרי עזר מקצועיים ורשימות בדיקה להורדה</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check size={18} className="text-babun-primary shrink-0" />
-                    <span>שריון הנחת רישום מוקדם ללא צורך באשראי</span>
+                    <span>2 מפגשים מצולמים באיכות HD מסודרים פרקטית</span>
                   </div>
                 </div>
               </div>
 
               <div>
                 <a
-                  href="https://plando.co.il/self_services/embed_store/24806?ak=597df96284d52e5dd3be33b6ff7afc68"
+                  href="https://secure.cardcom.solutions/EA/EA5/4G8G6KGq0mM50PZImwDpA/PaymentSP"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-4 px-6 rounded-2xl text-lg font-black transition-all duration-300 flex items-center justify-center gap-2 shadow-lg group cursor-pointer bg-babun-primary text-white hover:bg-babun-primary/95"
@@ -884,20 +887,22 @@ export default function Courses() {
                   </div>
                   <div className="text-left bg-babun-primary/5 px-4 py-2 rounded-2xl border border-babun-primary/5">
                     <span className="text-xs text-zinc-500 font-bold block">מחזור קרוב</span>
-                    <span className="text-2xl font-black text-babun-primary font-display font-black">4,500 ₪</span>
+                    <span className="text-2xl font-black text-babun-primary font-display">12,900 ₪</span>
                   </div>
                 </div>
 
                 <h3 className="text-2xl md:text-3xl font-display font-black text-babun-primary mb-3">
-                  קורס פרונטלי
+                  הכשרה ליועץ נדל&quot;ן
                 </h3>
                 <span className="inline-block px-3 py-1 bg-babun-primary/10 text-babun-primary text-xs font-black rounded-full mb-6">
-                  מפגשים אישיים וקבוצתיים
+                  קורס פרונטלי - יפתח בקרוב
                 </span>
 
-                <p className="text-zinc-600 text-base leading-relaxed mb-6 font-light">
-                  מפגשים קבוצתיים פרונטליים, דיוני עומק, למידת עמיתים ישירה ומענה פנים-אל-פנים לשאלות הלב שלכם. צרו קשר לקבלת עדכונים על קורס חדש שיפתח בקרוב.
-                </p>
+                <div className="text-zinc-600 text-base leading-relaxed mb-6 font-light space-y-3">
+                  <p>
+                    25 מפגשים פרונטליים. הקורס משלב הכשרה מקצועית מעמיקה עם התנסות מעשית בעולם הנדל&quot;ן. נלמד להכיר את שוק הנדל&quot;ן והעסקאות, לאתר ולנתח אזורי השקעה, לבחון נכסים, להעריך כדאיות כלכלית ולבנות תוכניות מימון. לצד זאת נרכוש כלים לניהול לקוחות, לליווי מקצועי ולהובלת עסקה משלב האיתור ועד להשלמתה.
+                  </p>
+                </div>
 
                 <div className="space-y-3 pt-4 border-t border-zinc-100 mb-8 text-sm text-zinc-700">
                   <div className="flex items-center gap-2">
@@ -917,12 +922,10 @@ export default function Courses() {
 
               <div>
                 <a
-                  href="https://plando.co.il/self_services/embed_store/24807?ak=597df96284d52e5dd3be33b6ff7afc68"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`mailto:r0504141516@gmail.com,info.rainitz@gmail.com?subject=${encodeURIComponent('בקשה לקבלת הסילבוס - הכשרה ליועץ נדל"ן')}`}
                   className="w-full py-4 px-6 rounded-2xl text-lg font-black transition-all duration-300 flex items-center justify-center gap-2 shadow-lg group cursor-pointer bg-babun-accent text-babun-primary hover:bg-babun-accent/90"
                 >
-                  <span>להרשמה ותשלום</span>
+                  <span>לקבלת הסילבוס</span>
                   <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
                 </a>
               </div>
