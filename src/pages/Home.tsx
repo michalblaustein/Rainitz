@@ -6,7 +6,7 @@ import { collection, addDoc, serverTimestamp, query, orderBy, limit, onSnapshot 
 import { db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { syncLeadToBackend } from "../lib/leadSync";
 import { defaultSeedArticles } from "../data/defaultArticles";
-import { formatExternalUrl } from "../lib/utils";
+import { formatExternalUrl, isPodcastArticle, sortArticles } from "../lib/utils";
 
 
 const services = [
@@ -58,85 +58,134 @@ export default function Home() {
   const [courseStatus, setCourseStatus] = useState<null | "loading" | "success">(null);
   const [heroVideoLoaded, setHeroVideoLoaded] = useState(false);
 
+  const extractLatestPodcasts = (items: any[]) =>
+    sortArticles(items.filter((item: any) => isPodcastArticle(item))).slice(0, 4);
+
   const [latestMedia, setLatestMedia] = useState<any[]>(() => {
     try {
       const cached = localStorage.getItem("babun_articles_cache");
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.filter((item: any) => item.categoryId === "podcast").slice(0, 4);
+          return extractLatestPodcasts(parsed);
         }
       }
     } catch (e) {
       console.error("Failed to load local articles cache for home page:", e);
     }
-    return defaultSeedArticles.filter((item: any) => item.categoryId === "podcast").slice(0, 4);
+    return extractLatestPodcasts(defaultSeedArticles);
   });
   const [loadingMedia, setLoadingMedia] = useState(false);
 
   useEffect(() => {
-    // 1. Initial quick load from server backup (instant load, completely bypasses firestore offline/quota lock)
-    setLoadingMedia(true);
-    fetch("/api/articles")
-      .then((res) => {
-        if (!res.ok) return [];
-        const ct = res.headers.get("content-type") || "";
-        if (!ct.includes("application/json")) return [];
-        return res.json();
-      })
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const podcastsOnly = data.filter((item: any) => item.categoryId === "podcast" || item.category === "פודקאסטים");
-          if (podcastsOnly.length > 0) {
-            setLatestMedia(podcastsOnly.slice(0, 4));
+    let isMounted = true;
+
+    const applyLatestArticles = (items: any[], persistCache = false) => {
+      if (!isMounted || !Array.isArray(items)) return;
+      const sorted = sortArticles(items);
+      setLatestMedia(extractLatestPodcasts(sorted));
+      if (persistCache) {
+        try {
+          localStorage.setItem("babun_articles_cache", JSON.stringify(sorted));
+        } catch (e) {}
+      }
+    };
+
+    const syncFromServer = () => {
+      fetch("/api/articles", { cache: "no-store" })
+        .then((res) => {
+          if (!res.ok) return null;
+          const ct = res.headers.get("content-type") || "";
+          if (!ct.includes("application/json")) return null;
+          return res.json();
+        })
+        .then((data) => {
+          if (!isMounted || !Array.isArray(data)) return;
+          if (data.length > 0) {
+            applyLatestArticles(data, true);
           }
-          // Also update cache if this computer had stale cache
+        })
+        .catch((err) => {
+          console.warn("Home fetch from server failed, trying local storage cache...", err);
           try {
             const cached = localStorage.getItem("babun_articles_cache");
-            const parsed = cached ? JSON.parse(cached) : [];
-            if (!Array.isArray(parsed) || data.length > parsed.length) {
-              localStorage.setItem("babun_articles_cache", JSON.stringify(data));
+            if (cached) {
+              const parsed = JSON.parse(cached);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                applyLatestArticles(parsed, false);
+              }
             }
-          } catch (e) {}
-        }
-      })
-      .catch((err) => {
-        console.warn("Home initial fetch from server fallback failed, trying local storage cache...", err);
-        try {
-          const cached = localStorage.getItem("babun_articles_cache");
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              const podcastsOnly = parsed.filter((item: any) => item.categoryId === "podcast" || item.category === "פודקאסטים");
-              setLatestMedia(podcastsOnly.slice(0, 4));
-            }
+          } catch (e) {
+            console.error("Local home cache load fallback error:", e);
           }
-        } catch (e) {
-          console.error("Local home cache load fallback error:", e);
-        }
-      })
-      .finally(() => {
-        setLoadingMedia(false);
-      });
+        })
+        .finally(() => {
+          if (isMounted) setLoadingMedia(false);
+        });
+    };
 
-    // 2. Setup subscription to automatically update from Firestore (no orderBy to prevent missing docs)
+    // 1. Initial quick load from server API (no-store, always fresh & sorted)
+    setLoadingMedia(true);
+    syncFromServer();
+
+    // 2. Real-time Firestore listener (auto-updates on add/edit/delete from any device)
     const articlesCol = collection(db, "articles");
-    const unsubscribe = onSnapshot(articlesCol, (snapshot) => {
-      if (!snapshot.empty) {
-        const docs = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        const podcastsOnly = docs.filter((item: any) => item.categoryId === "podcast" || item.category === "פודקאסטים");
-        if (podcastsOnly.length > 0) {
-          setLatestMedia(podcastsOnly.slice(0, 4));
+    const unsubscribe = onSnapshot(
+      articlesCol,
+      (snapshot) => {
+        if (!isMounted) return;
+        if (!snapshot.empty) {
+          const docs = snapshot.docs.map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }));
+          applyLatestArticles(docs, true);
         }
         setLoadingMedia(false);
+      },
+      (error) => {
+        console.warn("Home Firestore snapshot note:", error);
       }
-    }, (error) => {
-      console.warn("Home Firestore snapshot note:", error);
-    });
-    return () => unsubscribe();
+    );
+
+    // 3. Instant in-tab sync when podcasts/articles are saved, edited, or deleted
+    const handleArticlesUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<any[]>;
+      if (Array.isArray(customEvent.detail)) {
+        applyLatestArticles(customEvent.detail, false);
+      } else {
+        syncFromServer();
+      }
+    };
+
+    // 4. Cross-tab sync via localStorage updates
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "babun_articles_cache" && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            applyLatestArticles(parsed, false);
+          }
+        } catch (err) {}
+      }
+    };
+
+    // 5. Refresh when user returns to this tab/window
+    const handleWindowFocus = () => {
+      syncFromServer();
+    };
+
+    window.addEventListener("articles_updated", handleArticlesUpdated);
+    window.addEventListener("storage", handleStorageChange);
+    window.addEventListener("focus", handleWindowFocus);
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+      window.removeEventListener("articles_updated", handleArticlesUpdated);
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("focus", handleWindowFocus);
+    };
   }, []);
 
   const getDisplayImage = (url: string) => {
@@ -651,7 +700,7 @@ export default function Home() {
                       >
                         <div className="relative aspect-[16/9] rounded-none overflow-hidden mb-6 border border-babun-primary/25">
                           <img 
-                            src={getDisplayImage(latestMedia[0].image)} 
+                            src={getDisplayImage(latestMedia[0].image || latestMedia[0].innerImage)} 
                             alt={latestMedia[0].title} 
                             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-102"
                             referrerPolicy="no-referrer"
@@ -710,7 +759,7 @@ export default function Home() {
                       >
                         <div className="relative w-28 sm:w-36 aspect-[4/3] rounded-none overflow-hidden flex-shrink-0 border border-babun-primary/10">
                           <img 
-                            src={getDisplayImage(item.image)} 
+                            src={getDisplayImage(item.image || item.innerImage)} 
                             alt={item.title} 
                             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-102"
                             referrerPolicy="no-referrer"
