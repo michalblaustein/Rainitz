@@ -555,9 +555,35 @@ async function startServer() {
     } catch (e) {}
   }
 
+  const getServerArticleTime = (item: any): number => {
+    if (!item) return 0;
+    if (typeof item.createdAt?.toMillis === "function") return item.createdAt.toMillis();
+    if (typeof item.createdAt?.seconds === "number") return item.createdAt.seconds * 1000;
+    if (typeof item.createdAt === "number") return item.createdAt;
+    if (item.createdAt) {
+      const t = new Date(item.createdAt).getTime();
+      if (!isNaN(t) && t > 0) return t;
+    }
+    if (item.date) {
+      const parts = String(item.date).trim().split(/[./-]/);
+      if (parts.length === 3) {
+        const d = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        const y = parseInt(parts[2].length === 2 ? "20" + parts[2] : parts[2], 10);
+        const dt = new Date(y, m, d).getTime();
+        if (!isNaN(dt)) return dt;
+      }
+    }
+    return 0;
+  };
+
+  const sortServerArticles = (articles: any[]) =>
+    [...articles].sort((a, b) => getServerArticleTime(b) - getServerArticleTime(a));
+
   const persistArticlesToDisk = (articles: any[]) => {
-    inMemoryArticles = articles;
-    const jsonStr = JSON.stringify(articles, null, 2);
+    const sorted = sortServerArticles(articles);
+    inMemoryArticles = sorted;
+    const jsonStr = JSON.stringify(sorted, null, 2);
     for (const p of getPossibleBackupPaths()) {
       try {
         const dir = path.dirname(p);
@@ -625,6 +651,7 @@ async function startServer() {
 
   // API route to get cached articles: guaranteed instantaneous response on EVERY computer and filter
   app.get("/api/articles", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     try {
       // Background revalidate if older than 15 seconds
       const now = Date.now();
@@ -633,7 +660,7 @@ async function startServer() {
       }
 
       if (inMemoryArticles && inMemoryArticles.length > 0) {
-        return res.json(inMemoryArticles);
+        return res.json(sortServerArticles(inMemoryArticles));
       }
 
       for (const p of getPossibleBackupPaths()) {
@@ -641,18 +668,18 @@ async function startServer() {
           const data = fs.readFileSync(p, "utf-8");
           const parsed = JSON.parse(data);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            inMemoryArticles = parsed;
-            return res.json(parsed);
+            inMemoryArticles = sortServerArticles(parsed);
+            return res.json(inMemoryArticles);
           }
         }
       }
 
       // Eager fetch if memory was empty
       const fresh = await syncFromFirestore(true);
-      res.json(fresh || []);
+      res.json(sortServerArticles(fresh || []));
     } catch (error) {
       console.error("Error serving articles API:", error);
-      res.json(inMemoryArticles || []);
+      res.json(sortServerArticles(inMemoryArticles || []));
     }
   });
 
@@ -725,6 +752,7 @@ async function startServer() {
         console.warn("Server Firestore delete notice:", fsErr?.message || fsErr);
       }
 
+      lastFirestoreFetchTime = Date.now();
       res.json({ success: true, firestoreDeleted, total: filtered.length });
     } catch (err: any) {
       console.error("Error in /api/articles/delete:", err);

@@ -32,6 +32,7 @@ import {
   ExternalLink,
   ChevronDown,
 } from "lucide-react";
+import { normalizeArticleHtml, isHtmlContent } from "../../lib/utils";
 
 interface RichTextEditorProps {
   value: string;
@@ -92,9 +93,10 @@ const HIGHLIGHT_COLORS = [
  */
 function markdownToHtml(md: string): string {
   if (!md) return "";
+  const normalized = normalizeArticleHtml(md);
   // If already looks like HTML (contains closing tags or paragraphs)
-  if (/<[a-z][\s\S]*>/i.test(md)) {
-    return md;
+  if (isHtmlContent(normalized) || /<[a-z][\s\S]*>/i.test(normalized)) {
+    return normalized;
   }
 
   const lines = md.split("\n");

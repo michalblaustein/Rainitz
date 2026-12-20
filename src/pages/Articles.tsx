@@ -58,7 +58,15 @@ import ImageWithSkeleton from "../components/common/ImageWithSkeleton";
 import UniversalMediaPlayer, { detectMediaType } from "../components/common/UniversalMediaPlayer";
 import RichTextEditor from "../components/common/RichTextEditor";
 import { defaultSeedArticles } from "../data/defaultArticles";
-import { formatExternalUrl, isPodcastArticle } from "../lib/utils";
+import {
+  formatExternalUrl,
+  isPodcastArticle,
+  normalizeArticleHtml,
+  isHtmlContent,
+  sanitizeArticleHtml,
+  formatArticlePreviewText,
+  stripHtmlForCount,
+} from "../lib/utils";
 
 // Category definitions matching the design guidelines
 const mediaCategories = [
@@ -249,7 +257,7 @@ export default function Articles() {
     setFormDate(article.date || "");
     setFormImage(article.image || "");
     setFormInnerImage(article.innerImage || "");
-    setFormContent(article.content || "");
+    setFormContent(normalizeArticleHtml(article.content || ""));
     setFormLink(article.link === "#" ? "" : article.link || "");
     setShowAddForm(true);
   };
@@ -990,7 +998,7 @@ export default function Articles() {
         );
 
   if (selectedArticle) {
-    const readingTime = Math.max(1, Math.ceil((selectedArticle.content?.length || 600) / 450));
+    const readingTime = Math.max(1, Math.ceil((stripHtmlForCount(selectedArticle.content).length || 600) / 450));
 
     return (
       <div className="bg-white min-h-screen selection:bg-babun-accent selection:text-babun-primary text-right" dir="rtl">
@@ -1120,10 +1128,12 @@ export default function Articles() {
               {/* Text / Markdown Content */}
               {selectedArticle.content ? (
                 <div className="article-content text-zinc-800 text-base md:text-lg leading-[1.85] space-y-6">
-                  {/<[a-z][\s\S]*>/i.test(selectedArticle.content) ? (
+                  {isHtmlContent(selectedArticle.content) ? (
                     <div
                       className="article-rich-content text-zinc-800 text-base md:text-lg leading-[1.85] space-y-4 font-sans"
-                      dangerouslySetInnerHTML={{ __html: selectedArticle.content }}
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeArticleHtml(normalizeArticleHtml(selectedArticle.content)),
+                      }}
                     />
                   ) : (
                     <Markdown
@@ -1632,7 +1642,7 @@ export default function Articles() {
                           )}
                           {activePod.content && (
                             <p className="text-babun-primary/60 text-xs md:text-sm line-clamp-3 leading-relaxed">
-                              {activePod.content.replace(/[#*`]/g, '')}
+                              {formatArticlePreviewText(activePod.content)}
                             </p>
                           )}
                         </div>
@@ -1854,7 +1864,7 @@ export default function Articles() {
                           </h4>
                           {firstArticle.content && (
                             <p className="text-babun-primary/60 text-sm md:text-base font-light line-clamp-3 leading-relaxed">
-                              {firstArticle.content.replace(/[#*`]/g, '')}
+                              {formatArticlePreviewText(firstArticle.content)}
                             </p>
                           )}
                           <div className="mt-8 flex items-center justify-end">
@@ -1950,7 +1960,7 @@ export default function Articles() {
                               </h5>
                               {article.content && (
                                 <p className="text-babun-primary/50 text-xs mt-3 line-clamp-2 font-light leading-relaxed">
-                                  {article.content.replace(/[#*`]/g, '')}
+                                  {formatArticlePreviewText(article.content)}
                                 </p>
                               )}
                               <div className="mt-4 flex items-center justify-end">
