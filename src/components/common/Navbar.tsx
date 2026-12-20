@@ -96,12 +96,12 @@ export default function Navbar() {
 
           {/* CTA Left */}
           <div className="flex items-center gap-4">
-            <Link 
-              to="/consulting" 
+            <a 
+              href="https://www.rainitznadlan.co.il/consulting#booking-section" 
               className="bg-babun-accent text-babun-primary font-bold text-lg py-3 px-8 rounded-babun-full hidden md:flex transition-transform hover:scale-105 active:scale-95"
             >
               קביעת פגישת ייעוץ
-            </Link>
+            </a>
 
             {/* Mobile Menu Toggle */}
             <button 

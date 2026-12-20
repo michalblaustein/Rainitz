@@ -6,7 +6,7 @@ import { collection, addDoc, serverTimestamp, query, orderBy, limit, onSnapshot 
 import { db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { syncLeadToBackend } from "../lib/leadSync";
 import { defaultSeedArticles } from "../data/defaultArticles";
-import { formatExternalUrl, isPodcastArticle, sortArticles } from "../lib/utils";
+import { formatExternalUrl, isPodcastArticle, sortArticles, dedupeArticles } from "../lib/utils";
 
 
 const services = [
@@ -59,7 +59,7 @@ export default function Home() {
   const [heroVideoLoaded, setHeroVideoLoaded] = useState(false);
 
   const extractLatestPodcasts = (items: any[]) =>
-    sortArticles(items.filter((item: any) => isPodcastArticle(item))).slice(0, 4);
+    dedupeArticles(items.filter((item: any) => isPodcastArticle(item))).slice(0, 4);
 
   const [latestMedia, setLatestMedia] = useState<any[]>(() => {
     try {
@@ -82,7 +82,7 @@ export default function Home() {
 
     const applyLatestArticles = (items: any[], persistCache = false) => {
       if (!isMounted || !Array.isArray(items)) return;
-      const sorted = sortArticles(items);
+      const sorted = dedupeArticles(sortArticles(items));
       setLatestMedia(extractLatestPodcasts(sorted));
       if (persistCache) {
         try {
@@ -383,17 +383,17 @@ export default function Home() {
                   <span className="block mt-1 text-white/90">בואו להבין את היכולות שלכם, המספרים, הסיכונים וההזדמנויות.</span>
                 </h2>
                 <div className="flex flex-wrap gap-4 md:gap-6 justify-start items-center w-full">
-                   <Link 
-                    to="/consulting" 
+                   <a 
+                    href="https://www.rainitznadlan.co.il/consulting#booking-section" 
                     className="bg-babun-accent text-babun-primary font-bold py-4 px-8 sm:py-5 sm:px-10 rounded-babun-full text-base sm:text-xl transition-all duration-300 hover:scale-105 active:scale-95 shadow-lg shadow-babun-accent/20"
                    >
                       קביעת פגישת ייעוץ
-                   </Link>
+                   </a>
                    <Link 
-                    to="/about" 
+                    to="/courses#register-section" 
                     className="bg-white text-babun-primary font-bold py-4 px-8 sm:py-5 sm:px-10 rounded-babun-full text-base sm:text-xl transition-all duration-300 hover:bg-white/90 active:scale-95 shadow-lg"
                    >
-                      קרא עוד
+                      לכל הקורסים
                    </Link>
                 </div>
               </motion.div>

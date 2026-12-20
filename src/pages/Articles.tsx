@@ -66,6 +66,7 @@ import {
   sanitizeArticleHtml,
   formatArticlePreviewText,
   stripHtmlForCount,
+  dedupeArticles,
 } from "../lib/utils";
 
 // Category definitions matching the design guidelines
@@ -139,11 +140,11 @@ export default function Articles() {
         if (Array.isArray(parsed) && parsed.length > 0) {
           const existingIds = new Set(parsed.map((p: any) => p.id));
           const missingDefaults = defaultSeedArticles.filter((d) => !existingIds.has(d.id));
-          return [...missingDefaults, ...parsed];
+          return dedupeArticles([...missingDefaults, ...parsed]);
         }
       }
     } catch (e) {}
-    return defaultSeedArticles;
+    return dedupeArticles(defaultSeedArticles);
   });
   const [loading, setLoading] = useState<boolean>(false);
   const [selectedArticle, setSelectedArticle] = useState<any | null>(null);
@@ -492,7 +493,7 @@ export default function Articles() {
         }
       });
 
-      const sorted = sortArticles(Array.from(map.values()));
+      const sorted = dedupeArticles(Array.from(map.values()));
       try {
         localStorage.setItem("babun_articles_cache", JSON.stringify(sorted));
         window.dispatchEvent(new CustomEvent("articles_updated", { detail: sorted }));
@@ -905,7 +906,7 @@ export default function Articles() {
         ? articlesList.map((art) => (art.id === editingArticleId ? { ...art, ...fullRecord } : art))
         : [fullRecord, ...articlesList.filter((a) => a.id !== targetId)];
 
-      const sortedList = sortArticles(updatedList);
+      const sortedList = dedupeArticles(updatedList);
       setArticlesList(sortedList);
 
       try {
@@ -986,7 +987,7 @@ export default function Articles() {
   };
 
   // Actual list to render logic (fallback to static mock if empty/loading fails)
-  const activeArticles = articlesList.length > 0 ? articlesList : seedArticles;
+  const activeArticles = dedupeArticles(articlesList.length > 0 ? articlesList : seedArticles);
 
   const filteredArticles =
     activeCategory === "all"

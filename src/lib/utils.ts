@@ -76,6 +76,43 @@ export function sortArticles<T = any>(list: T[]): T[] {
   return [...list].sort((a, b) => getArticleTimestamp(b) - getArticleTimestamp(a));
 }
 
+/**
+ * Deduplicates duplicate articles/podcasts across all categories by ID,
+ * real external link, or normalized title (keeping the newest record).
+ */
+export function dedupeArticles<T = any>(list: T[]): T[] {
+  const sorted = sortArticles(list);
+  const seenIds = new Set<string>();
+  const seenLinks = new Set<string>();
+  const seenTitles = new Set<string>();
+  const result: T[] = [];
+
+  const normalizeKey = (s: any) =>
+    String(s || "")
+      .toLowerCase()
+      .replace(/["'״׳.,!?:;\-\s]+/g, " ")
+      .trim();
+
+  for (const item of sorted as any[]) {
+    if (!item) continue;
+    const id = String(item.id || "").trim();
+    const link = String(item.link || "").trim().toLowerCase().replace(/\/+$/, "");
+    const isRealLink = Boolean(link && link !== "#");
+    const normTitle = normalizeKey(item.title);
+
+    if (id && seenIds.has(id)) continue;
+    if (isRealLink && seenLinks.has(link)) continue;
+    if (normTitle && seenTitles.has(normTitle)) continue;
+
+    if (id) seenIds.add(id);
+    if (isRealLink) seenLinks.add(link);
+    if (normTitle) seenTitles.add(normTitle);
+    result.push(item);
+  }
+
+  return result;
+}
+
 function decodeHtmlEntities(input: string): string {
   return input
     .replace(/&nbsp;/gi, " ")

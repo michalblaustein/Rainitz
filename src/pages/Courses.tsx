@@ -922,7 +922,9 @@ export default function Courses() {
 
               <div>
                 <a
-                  href={`mailto:r0504141516@gmail.com,info.rainitz@gmail.com?subject=${encodeURIComponent('בקשה לקבלת הסילבוס - הכשרה ליועץ נדל"ן')}`}
+                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent("r0504141516@gmail.com,info.rainitz@gmail.com")}&su=${encodeURIComponent('בקשה לקבלת הסילבוס - הכשרה ליועץ נדל"ן')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="w-full py-4 px-6 rounded-2xl text-lg font-black transition-all duration-300 flex items-center justify-center gap-2 shadow-lg group cursor-pointer bg-babun-accent text-babun-primary hover:bg-babun-accent/90"
                 >
                   <span>לקבלת הסילבוס</span>

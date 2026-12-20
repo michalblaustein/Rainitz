@@ -577,8 +577,38 @@ async function startServer() {
     return 0;
   };
 
-  const sortServerArticles = (articles: any[]) =>
-    [...articles].sort((a, b) => getServerArticleTime(b) - getServerArticleTime(a));
+  const normalizeServerTitle = (s: any) =>
+    String(s || "")
+      .toLowerCase()
+      .replace(/["'״׳.,!?:;\-\s]+/g, " ")
+      .trim();
+
+  const sortServerArticles = (articles: any[]) => {
+    const sorted = [...articles].sort((a, b) => getServerArticleTime(b) - getServerArticleTime(a));
+    const seenIds = new Set<string>();
+    const seenLinks = new Set<string>();
+    const seenTitles = new Set<string>();
+    const deduped: any[] = [];
+
+    for (const item of sorted) {
+      if (!item) continue;
+      const id = String(item.id || "").trim();
+      const link = String(item.link || "").trim().toLowerCase().replace(/\/+$/, "");
+      const isRealLink = Boolean(link && link !== "#");
+      const normTitle = normalizeServerTitle(item.title);
+
+      if (id && seenIds.has(id)) continue;
+      if (isRealLink && seenLinks.has(link)) continue;
+      if (normTitle && seenTitles.has(normTitle)) continue;
+
+      if (id) seenIds.add(id);
+      if (isRealLink) seenLinks.add(link);
+      if (normTitle) seenTitles.add(normTitle);
+      deduped.push(item);
+    }
+
+    return deduped;
+  };
 
   const persistArticlesToDisk = (articles: any[]) => {
     const sorted = sortServerArticles(articles);
