@@ -509,7 +509,7 @@ export default function Articles() {
     setRefreshNotice(null);
     try {
       // 1. Fetch server backup
-      const srvRes = await fetch("/api/articles");
+      const srvRes = await fetch("/api/articles", { cache: "no-store" });
       let total = 0;
       if (srvRes.ok) {
         const srvData = await srvRes.json();
@@ -558,7 +558,7 @@ export default function Articles() {
     } catch (e) {}
 
     // 2. Fetch from server-side backup API (works under every adblocker/filter)
-    fetch("/api/articles")
+    fetch("/api/articles", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : []))
       .then((serverData) => {
         if (!isMounted) return;
@@ -872,10 +872,16 @@ export default function Articles() {
       // Deterministic ID across devices
       const targetId = editingArticleId || `reinitz_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
       
+      const existingArticle = editingArticleId
+        ? articlesList.find((a) => a.id === editingArticleId)
+        : null;
+      const nowIso = new Date().toISOString();
+
       const fullRecord = {
         id: targetId,
         ...articleData,
-        createdAt: new Date().toISOString(),
+        createdAt: editingArticleId && existingArticle?.createdAt ? existingArticle.createdAt : nowIso,
+        updatedAt: nowIso,
       };
 
       const headers = await getAdminAuthHeaders();
@@ -895,7 +901,8 @@ export default function Articles() {
       try {
         await setDoc(doc(db, "articles", targetId), {
           ...articleData,
-          createdAt: serverTimestamp(),
+          ...(editingArticleId ? {} : { createdAt: serverTimestamp() }),
+          updatedAt: serverTimestamp(),
         }, { merge: true });
       } catch (dbErr: any) {
         console.warn("Direct Firestore write note (backed up by server):", dbErr);
@@ -955,6 +962,7 @@ export default function Articles() {
       setArticlesList(updatedList);
       try {
         localStorage.setItem("babun_articles_cache", JSON.stringify(updatedList));
+        window.dispatchEvent(new CustomEvent("article_deleted", { detail: id }));
         window.dispatchEvent(new CustomEvent("articles_updated", { detail: updatedList }));
       } catch (e) {}
 

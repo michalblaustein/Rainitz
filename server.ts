@@ -539,6 +539,8 @@ async function startServer() {
 
   let inMemoryArticles: any[] = [];
   let lastFirestoreFetchTime = 0;
+  const deletedArticleIds = new Set<string>();
+  const unsyncedServerSaves = new Map<string, any>();
 
   // Seed inMemoryArticles on server startup from available disk paths
   for (const p of getPossibleBackupPaths()) {
@@ -655,13 +657,18 @@ async function startServer() {
           };
         });
 
-        // Merge with any in-memory items (preserving edits)
+        // Build from authoritative Firestore list, honoring local deletions and unsynced server saves
         const mergedMap = new Map<string, any>();
-        inMemoryArticles.forEach((a) => {
-          if (a && a.id) mergedMap.set(a.id, a);
-        });
         fsArticles.forEach((a) => {
-          if (a && a.id) mergedMap.set(a.id, { ...mergedMap.get(a.id), ...a });
+          if (a && a.id && !deletedArticleIds.has(a.id)) {
+            mergedMap.set(a.id, a);
+          }
+        });
+        unsyncedServerSaves.forEach((a, id) => {
+          if (a && id && !deletedArticleIds.has(id)) {
+            const existing = mergedMap.get(id);
+            mergedMap.set(id, existing ? { ...existing, ...a } : a);
+          }
         });
 
         const merged = Array.from(mergedMap.values());
@@ -723,11 +730,13 @@ async function startServer() {
       }
 
       // 1. Update Server Memory & Disk
+      deletedArticleIds.delete(article.id);
       const articlesMap = new Map<string, any>();
       (inMemoryArticles || []).forEach((a) => {
         if (a && a.id) articlesMap.set(a.id, a);
       });
-      articlesMap.set(article.id, { ...articlesMap.get(article.id), ...article });
+      const updatedRecord = { ...articlesMap.get(article.id), ...article };
+      articlesMap.set(article.id, updatedRecord);
       const merged = Array.from(articlesMap.values());
       persistArticlesToDisk(merged);
 
@@ -736,20 +745,22 @@ async function startServer() {
       try {
         const sDb = getServerFirestore();
         if (sDb) {
-          const { _source, ...cleanData } = article;
+          const { _source, ...cleanData } = updatedRecord;
           await fsSetDoc(fsDoc(sDb, "articles", article.id), {
             ...cleanData,
             createdAt: cleanData.createdAt || fsServerTimestamp(),
           }, { merge: true });
           firestoreSynced = true;
+          unsyncedServerSaves.delete(article.id);
           console.log(`Server-side successfully saved article "${article.title?.slice(0, 30)}" to Cloud Firestore!`);
         }
       } catch (fsErr: any) {
+        unsyncedServerSaves.set(article.id, updatedRecord);
         console.warn("Server Firestore push notice:", fsErr?.message || fsErr);
       }
 
       lastFirestoreFetchTime = Date.now();
-      res.json({ success: true, firestoreSynced, article, total: merged.length });
+      res.json({ success: true, firestoreSynced, article: updatedRecord, total: merged.length });
     } catch (err: any) {
       console.error("Error in /api/articles/save:", err);
       res.status(500).json({ error: err?.message || "Failed to save article" });
@@ -766,6 +777,8 @@ async function startServer() {
       }
 
       // 1. Remove from memory and disk
+      deletedArticleIds.add(id);
+      unsyncedServerSaves.delete(id);
       const filtered = (inMemoryArticles || []).filter((a) => a.id !== id);
       persistArticlesToDisk(filtered);
 

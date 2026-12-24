@@ -112,7 +112,7 @@ function AppContent() {
   // Auto-sync articles between local cache and server in the background
   useEffect(() => {
     try {
-      fetch("/api/articles")
+      fetch("/api/articles", { cache: "no-store" })
         .then((res) => {
           if (!res.ok) return [];
           const ct = res.headers.get("content-type") || "";
@@ -122,16 +122,10 @@ function AppContent() {
         .then((serverData) => {
           if (!Array.isArray(serverData) || serverData.length === 0) return;
 
-          let localList: any[] = [];
           try {
-            const cached = localStorage.getItem("babun_articles_cache");
-            if (cached) localList = JSON.parse(cached);
-          } catch (e) {}
-
-          if (serverData.length >= (localList?.length || 0)) {
             localStorage.setItem("babun_articles_cache", JSON.stringify(serverData));
-            window.dispatchEvent(new CustomEvent("articles_updated", { detail: serverData }));
-          }
+          } catch (e) {}
+          window.dispatchEvent(new CustomEvent("articles_updated", { detail: serverData }));
         })
         .catch(() => {});
     } catch (e) {}

@@ -60,16 +60,38 @@ export function getArticleTimestamp(item: any): number {
     if (!isNaN(t) && t > 0) return t;
   }
   if (item.date) {
-    const parts = String(item.date).trim().split(/[./-]/);
+    const rawDate = String(item.date).trim();
+    const parts = rawDate.split(/[./-]/);
     if (parts.length === 3) {
-      const d = parseInt(parts[0], 10);
-      const m = parseInt(parts[1], 10) - 1;
-      const y = parseInt(parts[2].length === 2 ? "20" + parts[2] : parts[2], 10);
+      let y: number;
+      let m: number;
+      let d: number;
+      if (parts[0].length === 4) {
+        y = parseInt(parts[0], 10);
+        m = parseInt(parts[1], 10) - 1;
+        d = parseInt(parts[2], 10);
+      } else {
+        d = parseInt(parts[0], 10);
+        m = parseInt(parts[1], 10) - 1;
+        y = parseInt(parts[2].length === 2 ? "20" + parts[2] : parts[2], 10);
+      }
       const dt = new Date(y, m, d).getTime();
       if (!isNaN(dt)) return dt;
     }
   }
   return 0;
+}
+
+export function getArticleUpdatedTimestamp(item: any): number {
+  if (!item) return 0;
+  if (typeof item.updatedAt?.toMillis === "function") return item.updatedAt.toMillis();
+  if (typeof item.updatedAt?.seconds === "number") return item.updatedAt.seconds * 1000;
+  if (typeof item.updatedAt === "number") return item.updatedAt;
+  if (item.updatedAt) {
+    const t = new Date(item.updatedAt).getTime();
+    if (!isNaN(t) && t > 0) return t;
+  }
+  return getArticleTimestamp(item);
 }
 
 export function sortArticles<T = any>(list: T[]): T[] {

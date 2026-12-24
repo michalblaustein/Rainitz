@@ -6,7 +6,7 @@ import { collection, addDoc, serverTimestamp, query, orderBy, limit, onSnapshot 
 import { db, handleFirestoreError, OperationType } from "../lib/firebase";
 import { syncLeadToBackend } from "../lib/leadSync";
 import { defaultSeedArticles } from "../data/defaultArticles";
-import { formatExternalUrl, isPodcastArticle, sortArticles, dedupeArticles } from "../lib/utils";
+import { formatExternalUrl, isPodcastArticle, sortArticles, dedupeArticles, getArticleUpdatedTimestamp } from "../lib/utils";
 
 
 const services = [
@@ -59,7 +59,14 @@ export default function Home() {
   const [heroVideoLoaded, setHeroVideoLoaded] = useState(false);
 
   const extractLatestPodcasts = (items: any[]) =>
-    dedupeArticles(items.filter((item: any) => isPodcastArticle(item))).slice(0, 4);
+    dedupeArticles(
+      items.filter(
+        (item: any) =>
+          item &&
+          (String(item.categoryId || "").toLowerCase().trim() === "podcast" ||
+            isPodcastArticle(item))
+      )
+    ).slice(0, 4);
 
   const [latestMedia, setLatestMedia] = useState<any[]>(() => {
     try {
@@ -79,10 +86,48 @@ export default function Home() {
 
   useEffect(() => {
     let isMounted = true;
+    let serverArticles: any[] = [];
+    let firestoreArticles: any[] = [];
+    let localArticles: any[] = [];
+    const deletedIds = new Set<string>();
 
-    const applyLatestArticles = (items: any[], persistCache = false) => {
-      if (!isMounted || !Array.isArray(items)) return;
-      const sorted = dedupeArticles(sortArticles(items));
+    const mergeAndApply = (persistCache = false) => {
+      if (!isMounted) return;
+      const mergedMap = new Map<string, any>();
+
+      const upsert = (item: any, preferNewer = true) => {
+        if (!item || !item.id || deletedIds.has(item.id)) return;
+        const existing = mergedMap.get(item.id);
+        if (!existing) {
+          mergedMap.set(item.id, item);
+          return;
+        }
+        if (preferNewer) {
+          const existingTs = getArticleUpdatedTimestamp(existing);
+          const incomingTs = getArticleUpdatedTimestamp(item);
+          if (incomingTs >= existingTs) {
+            mergedMap.set(item.id, { ...existing, ...item });
+          } else {
+            mergedMap.set(item.id, { ...item, ...existing });
+          }
+        } else {
+          mergedMap.set(item.id, { ...existing, ...item });
+        }
+      };
+
+      // Baseline from local cache only if live sources are empty
+      if (serverArticles.length === 0 && firestoreArticles.length === 0) {
+        localArticles.forEach((item) => upsert(item, true));
+      } else {
+        // Merge both live sources so a podcast saved to server OR Firestore is never wiped by the other
+        serverArticles.forEach((item) => upsert(item, true));
+        firestoreArticles.forEach((item) => upsert(item, true));
+      }
+
+      const combined = Array.from(mergedMap.values());
+      if (combined.length === 0) return;
+
+      const sorted = dedupeArticles(sortArticles(combined));
       setLatestMedia(extractLatestPodcasts(sorted));
       if (persistCache) {
         try {
@@ -102,7 +147,8 @@ export default function Home() {
         .then((data) => {
           if (!isMounted || !Array.isArray(data)) return;
           if (data.length > 0) {
-            applyLatestArticles(data, true);
+            serverArticles = data.filter((a: any) => a && a.id && !deletedIds.has(a.id));
+            mergeAndApply(true);
           }
         })
         .catch((err) => {
@@ -112,7 +158,8 @@ export default function Home() {
             if (cached) {
               const parsed = JSON.parse(cached);
               if (Array.isArray(parsed) && parsed.length > 0) {
-                applyLatestArticles(parsed, false);
+                localArticles = parsed;
+                mergeAndApply(false);
               }
             }
           } catch (e) {
@@ -124,6 +171,17 @@ export default function Home() {
         });
     };
 
+    // Seed localArticles from localStorage immediately if available
+    try {
+      const cached = localStorage.getItem("babun_articles_cache");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          localArticles = parsed;
+        }
+      }
+    } catch (e) {}
+
     // 1. Initial quick load from server API (no-store, always fresh & sorted)
     setLoadingMedia(true);
     syncFromServer();
@@ -134,12 +192,22 @@ export default function Home() {
       articlesCol,
       (snapshot) => {
         if (!isMounted) return;
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "removed") {
+            const removedId = change.doc.id;
+            deletedIds.add(removedId);
+            serverArticles = serverArticles.filter((a) => a.id !== removedId);
+            localArticles = localArticles.filter((a) => a.id !== removedId);
+          }
+        });
         if (!snapshot.empty) {
-          const docs = snapshot.docs.map((doc) => ({
+          firestoreArticles = snapshot.docs.map((doc) => ({
             id: doc.id,
             ...doc.data(),
           }));
-          applyLatestArticles(docs, true);
+          // Allow re-added docs if they appear again in Firestore
+          firestoreArticles.forEach((d) => deletedIds.delete(d.id));
+          mergeAndApply(true);
         }
         setLoadingMedia(false);
       },
@@ -152,9 +220,23 @@ export default function Home() {
     const handleArticlesUpdated = (e: Event) => {
       const customEvent = e as CustomEvent<any[]>;
       if (Array.isArray(customEvent.detail)) {
-        applyLatestArticles(customEvent.detail, false);
+        localArticles = customEvent.detail;
+        serverArticles = customEvent.detail;
+        mergeAndApply(false);
       } else {
         syncFromServer();
+      }
+    };
+
+    const handleArticleDeleted = (e: Event) => {
+      const customEvent = e as CustomEvent<string>;
+      const removedId = customEvent.detail;
+      if (removedId) {
+        deletedIds.add(removedId);
+        serverArticles = serverArticles.filter((a) => a.id !== removedId);
+        firestoreArticles = firestoreArticles.filter((a) => a.id !== removedId);
+        localArticles = localArticles.filter((a) => a.id !== removedId);
+        mergeAndApply(false);
       }
     };
 
@@ -164,7 +246,9 @@ export default function Home() {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed)) {
-            applyLatestArticles(parsed, false);
+            localArticles = parsed;
+            serverArticles = parsed;
+            mergeAndApply(false);
           }
         } catch (err) {}
       }
@@ -175,16 +259,26 @@ export default function Home() {
       syncFromServer();
     };
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        syncFromServer();
+      }
+    };
+
     window.addEventListener("articles_updated", handleArticlesUpdated);
+    window.addEventListener("article_deleted", handleArticleDeleted);
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("focus", handleWindowFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       isMounted = false;
       unsubscribe();
       window.removeEventListener("articles_updated", handleArticlesUpdated);
+      window.removeEventListener("article_deleted", handleArticleDeleted);
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("focus", handleWindowFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 
