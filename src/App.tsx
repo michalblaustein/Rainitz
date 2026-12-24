@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { MessageCircle } from "lucide-react";
 import Navbar from "./components/common/Navbar";
 import Footer from "./components/common/Footer";
+import SurveyPopup from "./components/common/SurveyPopup";
 
 // Lazy load pages for performance
 const Home = lazy(() => import("./pages/Home"));
@@ -186,6 +187,8 @@ function AppContent() {
           הצטרפו לקהילה
         </span>
       </a>
+
+      <SurveyPopup />
     </div>
   );
 }

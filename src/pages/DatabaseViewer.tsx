@@ -223,7 +223,7 @@ export default function DatabaseViewer() {
   };
 
   const isAuthorizedAdminEmail = (email?: string | null) =>
-    Boolean(email && ["michal@extraplus.co.il", "r0504141516@gmail.com"].includes(email.toLowerCase()));
+    Boolean(email && ["michal@extraplus.co.il", "r0504141516@gmail.com", "mich844@gmail.com"].includes(email.toLowerCase()));
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {

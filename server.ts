@@ -484,7 +484,7 @@ async function startServer() {
 
       const verifyData: any = await verifyRes.json();
       const user = verifyData?.users?.[0];
-      const allowedAdmins = ["michal@extraplus.co.il", "r0504141516@gmail.com"];
+      const allowedAdmins = ["michal@extraplus.co.il", "r0504141516@gmail.com", "mich844@gmail.com"];
       if (
         !user ||
         !user.emailVerified ||
