@@ -186,6 +186,56 @@ async function startServer() {
 
       if (resendApiKey && resendApiKey.trim() !== "" && resendApiKey !== "MY_RESEND_API_KEY") {
         try {
+          const rows: Array<{ label: string; html: string }> = [
+            { label: "שם מלא", html: `<span style="font-size:16px;font-weight:700;color:#111111;">${safeName}</span>` },
+            {
+              label: "מספר טלפון",
+              html: `<a href="tel:${safePhoneHref}" style="font-size:16px;font-weight:700;color:#111111;text-decoration:none;direction:ltr;display:inline-block;">${safePhone}</a>`,
+            },
+            {
+              label: "כתובת מייל",
+              html: `<a href="mailto:${safeEmailHref}" style="font-size:15px;font-weight:600;color:#111111;text-decoration:underline;direction:ltr;display:inline-block;">${safeEmail}</a>`,
+            },
+            {
+              label: "שירות / מקור",
+              html: `<span style="font-size:15px;font-weight:700;color:#111111;">${isPropertyCheck ? "בדיקת נכס לפני רכישה (2,100 ₪)" : safeSource}</span>`,
+            },
+          ];
+
+          if (safeMessage) {
+            rows.push({
+              label: isPropertyCheck ? "פרטי הנכס / הערות" : "הודעה",
+              html: `<div style="font-size:15px;font-weight:500;line-height:1.7;color:#1f2937;">${safeMessage}</div>`,
+            });
+          }
+
+          rows.push({
+            label: "תאריך שליחה",
+            html: `<span style="font-size:14px;font-weight:600;color:#374151;direction:ltr;display:inline-block;">${sentAt}</span>`,
+          });
+
+          const numberedRowsHtml = rows
+            .map((row, idx) => {
+              const isLast = idx === rows.length - 1;
+              return `
+                <tr>
+                  <td style="padding:${idx === 0 ? "4px" : "16px"} 0 ${isLast ? "4px" : "16px"} 0;${isLast ? "" : "border-bottom:1px solid #f0e6a3;"}">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" dir="rtl">
+                      <tr>
+                        <td width="44" valign="top" style="padding-left:12px;">
+                          <div style="width:32px;height:32px;border-radius:50%;background-color:#111111;color:#fee000;font-size:14px;font-weight:900;text-align:center;line-height:32px;">${idx + 1}</div>
+                        </td>
+                        <td valign="top" style="text-align:right;">
+                          <div style="font-size:17px;font-weight:900;color:#0d0d0d;line-height:1.4;margin-bottom:4px;">${row.label}</div>
+                          <div>${row.html}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>`;
+            })
+            .join("");
+
           const emailBody = `
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
@@ -193,23 +243,41 @@ async function startServer() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </head>
-<body style="margin:0;padding:0;background-color:#f4f4f5;font-family:'Heebo',Arial,Helvetica,sans-serif;direction:rtl;text-align:right;color:#000000;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f5;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#f6f6f2;font-family:'Heebo',Arial,Helvetica,sans-serif;direction:rtl;text-align:right;color:#0d0d0d;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f6f2;padding:32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;box-shadow:0 8px 24px rgba(0,0,0,0.06);">
-          <!-- Header -->
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e9e7dc;box-shadow:0 10px 28px rgba(0,0,0,0.06);">
+          <!-- Centered Black Brand Header -->
           <tr>
-            <td style="background-color:#000000;padding:28px 32px;border-bottom:5px solid #fee000;text-align:right;">
-              <div style="font-size:13px;font-weight:700;color:#fee000;letter-spacing:0.5px;margin-bottom:8px;">
+            <td align="center" style="background-color:#050505;padding:36px 28px 28px 28px;text-align:center;border-bottom:6px solid #fee000;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:0 auto 14px auto;">
+                <tr>
+                  <td align="center">
+                    <div style="width:24px;height:10px;background-color:#fee000;border-radius:2px;margin:0 auto 6px auto;transform:skewY(-18deg);"></div>
+                    <div style="width:24px;height:10px;background-color:#fee000;border-radius:2px;margin:0 auto 6px auto;transform:skewY(-18deg);"></div>
+                    <div style="width:24px;height:10px;background-color:#fee000;border-radius:2px;margin:0 auto;transform:skewY(-18deg);"></div>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:26px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:0.3px;">
                 מרכז רייניץ לנדל&quot;ן
               </div>
-              <h1 style="margin:0;font-size:24px;font-weight:900;color:#ffffff;line-height:1.3;">
+              <div style="font-size:14px;font-weight:400;color:#d4d4d8;margin-top:6px;">
+                בהירות והכוונה בעולם הנדל&quot;ן
+              </div>
+            </td>
+          </tr>
+
+          <!-- Headline -->
+          <tr>
+            <td style="padding:28px 30px 14px 30px;text-align:right;">
+              <h1 style="margin:0;font-size:22px;font-weight:900;color:#0d0d0d;line-height:1.3;">
                 ${isPropertyCheck ? "הזמנת בדיקת נכס חדשה" : "פנייה חדשה התקבלה באתר"}
               </h1>
               ${tag ? `
-              <div style="margin-top:14px;">
-                <span style="display:inline-block;background-color:#fee000;color:#000000;font-size:12px;font-weight:800;padding:5px 14px;border-radius:999px;">
+              <div style="margin-top:10px;">
+                <span style="display:inline-block;background-color:#fee000;color:#0d0d0d;font-size:12px;font-weight:800;padding:5px 14px;border-radius:999px;">
                   ${safeTag}
                 </span>
               </div>
@@ -217,65 +285,36 @@ async function startServer() {
             </td>
           </tr>
 
-          <!-- Details Table -->
+          <!-- Soft-Yellow Numbered Details Card -->
           <tr>
-            <td style="padding:28px 32px 12px 32px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
+            <td style="padding:6px 30px 24px 30px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fffde6;border:1px solid #f7eda3;border-right:5px solid #fee000;border-radius:16px;">
                 <tr>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;width:130px;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">שם מלא</td>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:16px;font-weight:800;color:#000000;">${safeName}</td>
-                </tr>
-                <tr>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">טלפון</td>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:16px;font-weight:700;color:#000000;">
-                    <a href="tel:${safePhoneHref}" style="color:#000000;text-decoration:none;direction:ltr;display:inline-block;">${safePhone}</a>
+                  <td style="padding:20px 22px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      ${numberedRowsHtml}
+                    </table>
                   </td>
-                </tr>
-                <tr>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">אימייל</td>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:15px;font-weight:600;color:#000000;">
-                    <a href="mailto:${safeEmailHref}" style="color:#000000;text-decoration:underline;direction:ltr;display:inline-block;">${safeEmail}</a>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">שירות / מקור</td>
-                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:15px;font-weight:700;color:#000000;">${isPropertyCheck ? "בדיקת נכס לפני רכישה (2,100 ₪)" : safeSource}</td>
-                </tr>
-                <tr>
-                  <td style="padding:12px 0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">תאריך שליחה</td>
-                  <td style="padding:12px 0;font-size:14px;font-weight:600;color:#374151;direction:ltr;text-align:right;">${sentAt}</td>
                 </tr>
               </table>
             </td>
           </tr>
 
-          ${safeMessage ? `
-          <!-- Message / Notes -->
-          <tr>
-            <td style="padding:8px 32px 24px 32px;">
-              <div style="background-color:#fafafa;border:1px solid #ececec;border-right:4px solid #fee000;border-radius:10px;padding:16px 20px;">
-                <div style="font-size:13px;font-weight:800;color:#000000;margin-bottom:6px;">פרטי הנכס / הודעה:</div>
-                <div style="font-size:15px;line-height:1.7;color:#1f2937;">${safeMessage}</div>
-              </div>
-            </td>
-          </tr>
-          ` : ""}
-
           <!-- Action Buttons -->
           <tr>
-            <td style="padding:4px 32px 32px 32px;text-align:right;">
+            <td style="padding:0 30px 30px 30px;text-align:right;">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   ${phone ? `
                   <td style="padding-left:10px;">
-                    <a href="tel:${safePhoneHref}" style="display:inline-block;background-color:#fee000;color:#000000;font-size:14px;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px;">
+                    <a href="tel:${safePhoneHref}" style="display:inline-block;background-color:#fee000;color:#0d0d0d;font-size:14px;font-weight:800;text-decoration:none;padding:12px 24px;border-radius:999px;">
                       חיוג ללקוח
                     </a>
                   </td>
                   ` : ""}
                   ${email ? `
                   <td>
-                    <a href="mailto:${safeEmailHref}" style="display:inline-block;background-color:#000000;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:999px;">
+                    <a href="mailto:${safeEmailHref}" style="display:inline-block;background-color:#0d0d0d;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:999px;">
                       שליחת מייל
                     </a>
                   </td>
@@ -287,7 +326,7 @@ async function startServer() {
 
           <!-- Footer -->
           <tr>
-            <td style="background-color:#000000;padding:16px 32px;text-align:center;">
+            <td style="background-color:#050505;padding:16px 28px;border-top:4px solid #fee000;text-align:center;">
               <p style="margin:0;font-size:12px;color:#d4d4d8;">
                 נשלח אוטומטית מאתר מרכז רייניץ לנדל&quot;ן · rainitznadlan.co.il
               </p>
