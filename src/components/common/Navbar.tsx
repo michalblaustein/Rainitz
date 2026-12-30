@@ -26,7 +26,7 @@ export default function Navbar() {
   }, []);
 
   const isHomePage = location.pathname === "/";
-  const darkHeroPages = ["/courses", "/consulting", "/booking", "/book-meeting", "/scheduler", "/calculators", "/book", "/articles", "/podcasts", "/weekly", "/admin", "/admin/articles", "/about", "/contact"];
+  const darkHeroPages = ["/courses", "/consulting", "/booking", "/book-meeting", "/scheduler", "/calculators", "/book", "/articles", "/podcasts", "/weekly", "/admin", "/admin/articles", "/about", "/contact", "/property-check"];
   const hasDarkHero = isHomePage || darkHeroPages.includes(location.pathname);
 
   const isLinkActive = (path: string) => {
@@ -68,7 +68,7 @@ export default function Navbar() {
                 <div key={link.path} className="flex items-center">
                   <Link 
                     to={link.path}
-                    className={`text-[17px] transition-all duration-300 relative group px-4 lg:px-5 py-2 flex flex-col items-center ${
+                    className={`text-[15px] xl:text-[17px] transition-all duration-300 relative group px-2.5 xl:px-4 py-2 flex flex-col items-center ${
                       active
                         ? (isScrolled || !hasDarkHero ? "text-black" : "text-white") 
                         : (isScrolled || !hasDarkHero ? "text-black/70 hover:text-black" : "text-white/70 hover:text-white")
@@ -95,13 +95,24 @@ export default function Navbar() {
           </nav>
 
           {/* CTA Left */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 xl:gap-3">
             <a 
               href="https://www.rainitznadlan.co.il/consulting#booking-section" 
-              className="bg-babun-accent text-babun-primary font-bold text-lg py-3 px-8 rounded-babun-full hidden md:flex transition-transform hover:scale-105 active:scale-95"
+              className="bg-babun-accent text-babun-primary font-bold text-sm xl:text-base py-2.5 px-5 xl:px-6 rounded-babun-full hidden md:flex whitespace-nowrap transition-transform hover:scale-105 active:scale-95"
             >
               קביעת פגישת ייעוץ
             </a>
+
+            <Link
+              to="/property-check"
+              className={`font-bold text-sm xl:text-base py-2.5 px-4 xl:px-5 rounded-babun-full hidden md:flex items-center gap-1.5 whitespace-nowrap border transition-all duration-300 hover:scale-105 active:scale-95 ${
+                isScrolled || !hasDarkHero
+                  ? "bg-babun-primary text-white border-babun-primary hover:bg-black"
+                  : "bg-white/10 text-white border-white/40 hover:bg-white hover:text-babun-primary"
+              }`}
+            >
+              <span>בדיקת הנכס - חדש!</span>
+            </Link>
 
             {/* Mobile Menu Toggle */}
             <button 
@@ -139,8 +150,11 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            <div className="mt-auto flex flex-col gap-4 pt-8 border-t border-babun-primary/5">
-              <Link to="/consulting" className="btn-babun-primary w-full justify-center">קביעת ייעוץ</Link>
+            <div className="mt-auto flex flex-col gap-3 pt-8 border-t border-babun-primary/5">
+              <Link to="/consulting" onClick={() => setIsOpen(false)} className="btn-babun-primary w-full justify-center">קביעת ייעוץ</Link>
+              <Link to="/property-check" onClick={() => setIsOpen(false)} className="w-full py-3.5 px-6 rounded-babun-full bg-babun-accent text-babun-primary font-bold text-center transition-transform active:scale-95">
+                בדיקת הנכס - חדש!
+              </Link>
               <div className="flex gap-4 justify-center mt-4">
                  <a href="tel:050-4141516" className="w-10 h-10 rounded-full bg-babun-primary/5 flex items-center justify-center"><Phone size={16} /></a>
                  <a href="mailto:r0504141516@gmail.com" className="w-10 h-10 rounded-full bg-babun-primary/5 flex items-center justify-center"><Mail size={16} /></a>

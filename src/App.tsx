@@ -17,6 +17,7 @@ const Articles = lazy(() => import("./pages/Articles"));
 const PinuyBinuyLP = lazy(() => import("./pages/PinuyBinuyLP"));
 const Scheduler = lazy(() => import("./pages/Scheduler"));
 const DatabaseViewer = lazy(() => import("./pages/DatabaseViewer"));
+const PropertyCheck = lazy(() => import("./pages/PropertyCheck"));
 
 function ScrollAndAnalyticsTracker() {
   const { pathname, search, hash } = useLocation();
@@ -83,6 +84,7 @@ function ScrollAndAnalyticsTracker() {
       "/database": `ניהול מסד נתונים | ${siteName}`,
       "/admin": `ניהול מאמרים ופודקאסטים | ${siteName}`,
       "/admin/articles": `ניהול מאמרים ופודקאסטים | ${siteName}`,
+      "/property-check": `בדיקת נכס לפני רכישה | ${siteName}`,
     };
 
     document.title = titleMap[pathname] || siteName;
@@ -163,6 +165,7 @@ function AppContent() {
             <Route path="/database" element={<DatabaseViewer />} />
             <Route path="/admin" element={<Articles />} />
             <Route path="/admin/articles" element={<Articles />} />
+            <Route path="/property-check" element={<PropertyCheck />} />
           </Routes>
         </Suspense>
       </main>
