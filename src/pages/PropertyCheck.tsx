@@ -247,7 +247,9 @@ export default function PropertyCheck() {
             {/* Right Side: Pricing & Headline */}
             <div className="lg:col-span-5 text-right flex flex-col justify-start space-y-6">
               <div className="text-3xl md:text-4xl lg:text-5xl font-display font-black text-babun-primary leading-tight">
-                עלות השירות: 2,100 ₪.
+                עלות השירות:
+                <br />
+                2,100 ₪
               </div>
 
               <p className="text-xl md:text-2xl font-display font-bold text-babun-primary leading-snug">
@@ -261,27 +263,26 @@ export default function PropertyCheck() {
 
             {/* Left Side: White Form Card */}
             <div className="lg:col-span-7">
-              <div className="bg-white text-babun-primary rounded-babun-xl shadow-2xl border border-babun-primary/10 p-6 md:p-10">
+              <div className={`rounded-babun-xl shadow-2xl border transition-colors duration-300 ${
+                isSuccess
+                  ? "bg-babun-primary text-white border-babun-accent/40 p-8 md:p-12"
+                  : "bg-white text-babun-primary border-babun-primary/10 p-6 md:p-10"
+              }`}>
                 {isSuccess ? (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="text-center py-10 space-y-4"
+                    className="text-center py-6 space-y-5"
                   >
-                    <CheckCircle2 size={56} className="text-babun-primary mx-auto" />
-                    <h3 className="text-2xl md:text-3xl font-display font-black text-babun-primary">
+                    <div className="w-16 h-16 rounded-full bg-babun-accent text-babun-primary flex items-center justify-center mx-auto shadow-lg">
+                      <CheckCircle2 size={36} strokeWidth={2.5} />
+                    </div>
+                    <h3 className="text-2xl md:text-3xl font-display font-black text-white">
                       הפנייה התקבלה בהצלחה!
                     </h3>
-                    <p className="text-babun-primary/75 text-base md:text-lg max-w-md mx-auto leading-relaxed font-light">
-                      תודה שהשארתם פרטים להזמנת בדיקת נכס. נחזור אליכם בהקדם.
+                    <p className="text-white/80 text-base md:text-lg max-w-md mx-auto leading-relaxed font-normal">
+                      תודה שהשארתם פרטים להזמנת בדיקת נכס. נחזור אליכם בהקדם עם כל הפרטים להמשך.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setIsSuccess(false)}
-                      className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-babun-primary underline underline-offset-4 hover:text-babun-primary/70 cursor-pointer"
-                    >
-                      שליחת פנייה נוספת
-                    </button>
                   </motion.div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-6">
