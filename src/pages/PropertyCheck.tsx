@@ -91,7 +91,7 @@ export default function PropertyCheck() {
         price: 2100,
         status: "new",
         targetEmail: "r0504141516@gmail.com",
-        targetEmails: ["r0504141516@gmail.com", "info.rainitz@gmail.com"],
+        targetEmails: ["r0504141516@gmail.com"],
         createdAt: serverTimestamp(),
       }).catch((err) => {
         console.warn("Firestore lead save fallback:", err);
@@ -113,8 +113,8 @@ export default function PropertyCheck() {
       // Only send FormSubmit directly if backend did not already send the styled email (avoids duplicate/ugly blue table email)
       const directEmailPromises = backendResult?.emailSent
         ? []
-        : ["r0504141516@gmail.com", "info.rainitz@gmail.com"].map((recipient) =>
-            fetch(`https://formsubmit.co/ajax/${recipient}`, {
+        : [
+            fetch("https://formsubmit.co/ajax/r0504141516@gmail.com", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -131,13 +131,13 @@ export default function PropertyCheck() {
                 _template: "box",
               }),
             }).catch((err) => {
-              console.warn(`Direct email dispatch fallback (${recipient}):`, err);
-            })
-          );
+              console.warn("Direct email dispatch fallback (r0504141516@gmail.com):", err);
+            }),
+          ];
 
       await Promise.race([
         Promise.allSettled([firestorePromise, ...directEmailPromises]),
-        new Promise((resolve) => setTimeout(resolve, 2500)),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
       ]);
 
       setIsSuccess(true);

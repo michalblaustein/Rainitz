@@ -156,10 +156,7 @@ async function startServer() {
 
       // 1. Send Email Notification to authorized admin inbox(es) via Resend
       const adminEmail = "r0504141516@gmail.com";
-      const adminRecipients =
-        source === "בדיקת נכס"
-          ? [adminEmail, "info.rainitz@gmail.com"]
-          : [adminEmail];
+      const adminRecipients = [adminEmail];
       const resendApiKey = process.env.RESEND_API_KEY;
       let emailSent = false;
 
