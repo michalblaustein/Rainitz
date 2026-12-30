@@ -728,31 +728,43 @@ export default function Home() {
                  bgImage: "https://lh3.googleusercontent.com/d/1ZKNBgDkj5ttwdr07Q9YjdYClJJxn7jVW"
                },
                {
-                 title: "נפגעי נדל\"ן",
-                 desc: "עשית עסקה שלא יצאה כמו שחשבת. אתה לא לבד - וזה לא חייב להישאר ככה. בוא נבין ביחד מה קרה ומה עושים מכאן.",
+                 title: "בדיקת נכס",
+                 desc: "לא קונים דירה לפני שבודקים אותה. בדיקה מקצועית לפני רכישה שתיתן לכם תמונה רחבה על הנכס והעסקה.",
                  icon: <Shield size={24} />,
                  color: "bg-babun-accent",
-                 bgImage: "https://lh3.googleusercontent.com/d/1lcJUIGz6H2Zt0Orl3jsc1WRCub4hVd82"
+                 bgImage: "https://lh3.googleusercontent.com/d/1lcJUIGz6H2Zt0Orl3jsc1WRCub4hVd82",
+                 to: "/property-check",
+                 cta: "לפרטים והזמנה"
                }
              ].map((card: any, idx) => (
                <motion.div 
                  key={idx}
                  whileHover={{ y: -10 }}
-                 className={`rounded-babun-lg p-10 flex flex-col items-center text-center shadow-sm border border-black/5 relative overflow-hidden ${card.bgImage ? 'text-white' : 'bg-white'}`}
+                 className={`rounded-babun-lg p-10 flex flex-col items-center text-center shadow-sm border border-black/5 relative overflow-hidden ${card.bgImage ? 'text-white' : 'bg-white'} ${card.to ? 'cursor-pointer group' : ''}`}
                  style={card.bgImage ? {
                    backgroundImage: `linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url(${card.bgImage})`,
                    backgroundSize: 'cover',
                    backgroundPosition: 'center'
                  } : {}}
                >
+                  {card.to && (
+                    <Link to={card.to} className="absolute inset-0 z-20" aria-label={card.title} />
+                  )}
                   <div className={`w-16 h-16 ${card.color} rounded-full flex items-center justify-center text-babun-primary mb-8 relative z-10`}>
                     {card.icon}
                   </div>
                   <h4 className={`text-[30px] font-display font-black mb-4 relative z-10 ${card.bgImage ? 'text-white' : 'text-babun-primary'}`}>{card.title}</h4>
-                  <p className={`text-[16px] font-bold leading-relaxed mb-10 min-h-[4rem] relative z-10 ${card.bgImage ? 'text-white/90' : 'text-babun-primary/60'}`}>
+                  <p className={`text-[16px] font-bold leading-relaxed mb-8 min-h-[4rem] relative z-10 ${card.bgImage ? 'text-white/90' : 'text-babun-primary/60'}`}>
                     {card.desc}
                   </p>
-                  <div className="mt-auto h-0" />
+                  {card.cta ? (
+                    <span className="mt-auto relative z-10 inline-flex items-center gap-2 text-babun-accent font-extrabold text-sm group-hover:gap-3 transition-all">
+                      {card.cta}
+                      <ArrowLeft size={16} />
+                    </span>
+                  ) : (
+                    <div className="mt-auto h-0" />
+                  )}
                </motion.div>
              ))}
           </div>
