@@ -111,7 +111,7 @@ export default function Navbar() {
                   : "bg-white/10 text-white border-white/40 hover:bg-white hover:text-babun-primary"
               }`}
             >
-              <span>בדיקת הנכס - חדש!</span>
+              <span>בדיקת נכס - חדש</span>
             </Link>
 
             {/* Mobile Menu Toggle */}
@@ -153,7 +153,7 @@ export default function Navbar() {
             <div className="mt-auto flex flex-col gap-3 pt-8 border-t border-babun-primary/5">
               <Link to="/consulting" onClick={() => setIsOpen(false)} className="btn-babun-primary w-full justify-center">קביעת ייעוץ</Link>
               <Link to="/property-check" onClick={() => setIsOpen(false)} className="w-full py-3.5 px-6 rounded-babun-full bg-babun-accent text-babun-primary font-bold text-center transition-transform active:scale-95">
-                בדיקת הנכס - חדש!
+                בדיקת נכס - חדש
               </Link>
               <div className="flex gap-4 justify-center mt-4">
                  <a href="tel:050-4141516" className="w-10 h-10 rounded-full bg-babun-primary/5 flex items-center justify-center"><Phone size={16} /></a>

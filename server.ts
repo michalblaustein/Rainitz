@@ -154,8 +154,12 @@ async function startServer() {
       const { name, email, phone, message, source, details, tag } = req.body;
       console.log(`New lead received: ${name} (${email}) from ${source} [Tag: ${tag || "None"}]`);
 
-      // 1. Send Email Notification to r0504141516@gmail.com via Resend
+      // 1. Send Email Notification to authorized admin inbox(es) via Resend
       const adminEmail = "r0504141516@gmail.com";
+      const adminRecipients =
+        source === "בדיקת נכס"
+          ? [adminEmail, "info.rainitz@gmail.com"]
+          : [adminEmail];
       const resendApiKey = process.env.RESEND_API_KEY;
       let emailSent = false;
 
@@ -202,7 +206,7 @@ async function startServer() {
             },
             body: JSON.stringify({
               from: "מרכז רייניץ <onboarding@resend.dev>",
-              to: adminEmail,
+              to: adminRecipients,
               subject: `ליד חדש: ${name || "לקוח"} (${source || "אתר"})`,
               html: emailBody
             })
@@ -220,29 +224,31 @@ async function startServer() {
         }
       }
 
-      // If email wasn't sent via Resend, send via FormSubmit fallback to guarantee delivery to r0504141516@gmail.com
+      // If email wasn't sent via Resend, send via FormSubmit fallback to guarantee delivery to admin recipients
       if (!emailSent) {
-        try {
-          await fetch(`https://formsubmit.co/ajax/${adminEmail}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json"
-            },
-            body: JSON.stringify({
-              _subject: `ליד חדש באתר - ${name || "פנייה חדשה"} (${source || "אתר"})`,
-              name: name || "לא צוין",
-              phone: phone || "לא צוין",
-              email: email || "לא צוין",
-              message: message || "תיאום פגישת ייעוץ",
-              source: source || "פגישת ייעוץ",
-              tag: tag || "תיאום פגישת ייעוץ",
-              _template: "table"
-            })
-          });
-          console.log(`Fallback notification dispatched to ${adminEmail}`);
-        } catch (fbErr) {
-          console.warn("Notice: fallback email dispatch:", fbErr);
+        for (const recipient of adminRecipients) {
+          try {
+            await fetch(`https://formsubmit.co/ajax/${recipient}`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+              },
+              body: JSON.stringify({
+                _subject: `ליד חדש באתר - ${name || "פנייה חדשה"} (${source || "אתר"})`,
+                name: name || "לא צוין",
+                phone: phone || "לא צוין",
+                email: email || "לא צוין",
+                message: message || "תיאום פגישת ייעוץ",
+                source: source || "פגישת ייעוץ",
+                tag: tag || "תיאום פגישת ייעוץ",
+                _template: "table"
+              })
+            });
+            console.log(`Fallback notification dispatched to ${recipient}`);
+          } catch (fbErr) {
+            console.warn(`Notice: fallback email dispatch (${recipient}):`, fbErr);
+          }
         }
       }
 

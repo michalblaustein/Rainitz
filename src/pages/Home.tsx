@@ -476,19 +476,13 @@ export default function Home() {
                   <span>חושבים להשקיע בנדל״ן?</span>
                   <span className="block mt-1 text-white/90">בואו להבין את היכולות שלכם, המספרים, הסיכונים וההזדמנויות.</span>
                 </h2>
-                <div className="flex flex-wrap gap-4 md:gap-5 justify-start items-center w-full">
+                <div className="flex flex-wrap gap-4 md:gap-6 justify-start items-center w-full">
                    <a 
                     href="https://www.rainitznadlan.co.il/consulting#booking-section" 
                     className="bg-babun-accent text-babun-primary font-bold py-4 px-8 sm:py-5 sm:px-10 rounded-babun-full text-base sm:text-xl transition-all duration-300 hover:scale-105 active:scale-95 shadow-lg shadow-babun-accent/20"
                    >
                       קביעת פגישת ייעוץ
                    </a>
-                   <Link
-                    to="/property-check"
-                    className="bg-transparent text-white border-2 border-babun-accent hover:bg-babun-accent hover:text-babun-primary font-bold py-4 px-8 sm:py-5 sm:px-9 rounded-babun-full text-base sm:text-xl transition-all duration-300 hover:scale-105 active:scale-95"
-                   >
-                      בדיקת הנכס - חדש!
-                   </Link>
                    <Link 
                     to="/courses#register-section" 
                     className="bg-white text-babun-primary font-bold py-4 px-8 sm:py-5 sm:px-10 rounded-babun-full text-base sm:text-xl transition-all duration-300 hover:bg-white/90 active:scale-95 shadow-lg"
