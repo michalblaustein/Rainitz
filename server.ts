@@ -163,39 +163,145 @@ async function startServer() {
       const resendApiKey = process.env.RESEND_API_KEY;
       let emailSent = false;
 
+      const escapeHtml = (value: unknown) =>
+        String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
+      const isPropertyCheck = source === "בדיקת נכס";
+      const safeName = escapeHtml(name || "לא צוין");
+      const safePhone = escapeHtml(phone || "לא צוין");
+      const safePhoneHref = encodeURIComponent(String(phone || "").replace(/[^\d+]/g, ""));
+      const safeEmail = escapeHtml(email || "לא צוין");
+      const safeEmailHref = encodeURIComponent(String(email || "").trim());
+      const safeSource = escapeHtml(source || "אתר");
+      const safeTag = escapeHtml(tag || "");
+      const safeMessage = escapeHtml(message || "").replace(/\n/g, "<br />");
+      const sentAt = escapeHtml(
+        new Date().toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })
+      );
+      const emailSubject = isPropertyCheck
+        ? `הזמנת בדיקת נכס חדשה - ${String(name || "לקוח")}`
+        : `פנייה חדשה מהאתר - ${String(name || "לקוח")} (${String(source || "אתר")})`;
+
       if (resendApiKey && resendApiKey.trim() !== "" && resendApiKey !== "MY_RESEND_API_KEY") {
         try {
           const emailBody = `
-            <div style="direction: rtl; text-align: right; font-family: sans-serif; padding: 20px; background-color: #f4f4f7; border-radius: 12px; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #1a1a24; border-bottom: 3px solid #fee000; padding-bottom: 12px; margin-top: 0; font-size: 22px;">ליד חדש התקבל במערכת מרכז רייניץ!</h2>
-              
-              <div style="background-color: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px;">
-                <p style="margin: 8px 0; font-size: 16px; color: #333;"><strong style="color: #1a1a24;">שם מלא:</strong> ${name || "לא צוין"}</p>
-                <p style="margin: 8px 0; font-size: 16px; color: #333;"><strong style="color: #1a1a24;">מספר טלפון:</strong> <a href="tel:${phone}" style="color: #0076ff; text-decoration: none; font-weight: bold;">${phone || "לא צוין"}</a></p>
-                <p style="margin: 8px 0; font-size: 16px; color: #333;"><strong style="color: #1a1a24;">כתובת דוא"ל:</strong> ${email || "לא צוין"}</p>
-                <p style="margin: 8px 0; font-size: 16px; color: #333;"><strong style="color: #1a1a24;">מקור הליד:</strong> <span style="background-color: #fee00020; padding: 3px 8px; border-radius: 4px; font-weight: bold; color: #333;">${source || "לא צוין"}</span></p>
-                ${tag ? `
-                <p style="margin: 8px 0; font-size: 16px; color: #333;"><strong style="color: #1a1a24;">תגית / פעולה:</strong> <span style="background-color: #ff572215; padding: 3px 8px; border-radius: 4px; font-weight: bold; color: #d32f2f;">${tag}</span></p>
-                ` : ""}
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f5;font-family:'Heebo',Arial,Helvetica,sans-serif;direction:rtl;text-align:right;color:#000000;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f5;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;box-shadow:0 8px 24px rgba(0,0,0,0.06);">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#000000;padding:28px 32px;border-bottom:5px solid #fee000;text-align:right;">
+              <div style="font-size:13px;font-weight:700;color:#fee000;letter-spacing:0.5px;margin-bottom:8px;">
+                מרכז רייניץ לנדל&quot;ן
               </div>
-
-              ${message ? `
-                <div style="background-color: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px;">
-                  <h4 style="margin: 0 0 10px 0; color: #1a1a24; font-size: 15px;">הודעה / הערות:</h4>
-                  <p style="margin: 0; line-height: 1.6; color: #555; white-space: pre-wrap;">${message}</p>
-                </div>
+              <h1 style="margin:0;font-size:24px;font-weight:900;color:#ffffff;line-height:1.3;">
+                ${isPropertyCheck ? "הזמנת בדיקת נכס חדשה" : "פנייה חדשה התקבלה באתר"}
+              </h1>
+              ${tag ? `
+              <div style="margin-top:14px;">
+                <span style="display:inline-block;background-color:#fee000;color:#000000;font-size:12px;font-weight:800;padding:5px 14px;border-radius:999px;">
+                  ${safeTag}
+                </span>
+              </div>
               ` : ""}
+            </td>
+          </tr>
 
-              ${details && Object.keys(details).length > 0 ? `
-                <div style="background-color: #ffffff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); margin-bottom: 20px; direction: ltr; text-align: left;">
-                  <h4 style="margin: 0 0 10px 0; color: #1a1a24; font-size: 15px; direction: rtl; text-align: right;">פרטי עסקת מחשבון נוספים:</h4>
-                  <pre style="margin: 0; font-family: monospace; font-size: 13px; color: #444; background: #fafafa; padding: 10px; border-radius: 4px; overflow-x: auto;">${JSON.stringify(details, null, 2)}</pre>
-                </div>
-              ` : ""}
-              
-              <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 25px 0;" />
-              <p style="font-size: 12px; color: #718096; text-align: center; margin: 0;">הודעה זו נשלחה אוטומטית ממערכת מרכז רייניץ נדל"ן וכלכלה נבונה.</p>
-            </div>
+          <!-- Details Table -->
+          <tr>
+            <td style="padding:28px 32px 12px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
+                <tr>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;width:130px;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">שם מלא</td>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:16px;font-weight:800;color:#000000;">${safeName}</td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">טלפון</td>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:16px;font-weight:700;color:#000000;">
+                    <a href="tel:${safePhoneHref}" style="color:#000000;text-decoration:none;direction:ltr;display:inline-block;">${safePhone}</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">אימייל</td>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:15px;font-weight:600;color:#000000;">
+                    <a href="mailto:${safeEmailHref}" style="color:#000000;text-decoration:underline;direction:ltr;display:inline-block;">${safeEmail}</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">שירות / מקור</td>
+                  <td style="padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:15px;font-weight:700;color:#000000;">${isPropertyCheck ? "בדיקת נכס לפני רכישה (2,100 ₪)" : safeSource}</td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 0;font-size:14px;font-weight:700;color:#6b7280;vertical-align:top;">תאריך שליחה</td>
+                  <td style="padding:12px 0;font-size:14px;font-weight:600;color:#374151;direction:ltr;text-align:right;">${sentAt}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          ${safeMessage ? `
+          <!-- Message / Notes -->
+          <tr>
+            <td style="padding:8px 32px 24px 32px;">
+              <div style="background-color:#fafafa;border:1px solid #ececec;border-right:4px solid #fee000;border-radius:10px;padding:16px 20px;">
+                <div style="font-size:13px;font-weight:800;color:#000000;margin-bottom:6px;">פרטי הנכס / הודעה:</div>
+                <div style="font-size:15px;line-height:1.7;color:#1f2937;">${safeMessage}</div>
+              </div>
+            </td>
+          </tr>
+          ` : ""}
+
+          <!-- Action Buttons -->
+          <tr>
+            <td style="padding:4px 32px 32px 32px;text-align:right;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  ${phone ? `
+                  <td style="padding-left:10px;">
+                    <a href="tel:${safePhoneHref}" style="display:inline-block;background-color:#fee000;color:#000000;font-size:14px;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:999px;">
+                      חיוג ללקוח
+                    </a>
+                  </td>
+                  ` : ""}
+                  ${email ? `
+                  <td>
+                    <a href="mailto:${safeEmailHref}" style="display:inline-block;background-color:#000000;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:999px;">
+                      שליחת מייל
+                    </a>
+                  </td>
+                  ` : ""}
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#000000;padding:16px 32px;text-align:center;">
+              <p style="margin:0;font-size:12px;color:#d4d4d8;">
+                נשלח אוטומטית מאתר מרכז רייניץ לנדל&quot;ן · rainitznadlan.co.il
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
           `;
 
           const emailResponse = await fetch("https://api.resend.com/emails", {
@@ -207,14 +313,14 @@ async function startServer() {
             body: JSON.stringify({
               from: "מרכז רייניץ <onboarding@resend.dev>",
               to: adminRecipients,
-              subject: `ליד חדש: ${name || "לקוח"} (${source || "אתר"})`,
+              subject: emailSubject,
               html: emailBody
             })
           });
 
           if (emailResponse.ok) {
             emailSent = true;
-            console.log(`Notification email sent successfully to ${adminEmail}`);
+            console.log(`Notification email sent successfully to ${adminRecipients.join(", ")}`);
           } else {
             const errText = await emailResponse.text();
             console.warn("Resend email dispatch notice:", errText);
@@ -235,14 +341,14 @@ async function startServer() {
                 "Accept": "application/json"
               },
               body: JSON.stringify({
-                _subject: `ליד חדש באתר - ${name || "פנייה חדשה"} (${source || "אתר"})`,
-                name: name || "לא צוין",
-                phone: phone || "לא צוין",
-                email: email || "לא צוין",
-                message: message || "תיאום פגישת ייעוץ",
-                source: source || "פגישת ייעוץ",
-                tag: tag || "תיאום פגישת ייעוץ",
-                _template: "table"
+                _subject: emailSubject,
+                "שם מלא": name || "לא צוין",
+                "טלפון": phone || "לא צוין",
+                "אימייל": email || "לא צוין",
+                "פרטים / הערות": message || "לא צוין",
+                "שירות / מקור": isPropertyCheck ? "בדיקת נכס לפני רכישה (2,100 ₪)" : (source || "אתר"),
+                "תאריך שליחה": new Date().toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" }),
+                _template: "box"
               })
             });
             console.log(`Fallback notification dispatched to ${recipient}`);

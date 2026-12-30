@@ -82,33 +82,6 @@ export default function PropertyCheck() {
         ? `הזמנת בדיקת נכס לפני רכישה (2,100 ₪)\nפרטי הנכס / הערות: ${details}`
         : "הזמנת בדיקת נכס לפני רכישה (2,100 ₪)";
 
-      const emailPayload = JSON.stringify({
-        _subject: `הזמנת בדיקת נכס חדשה - ${fullName}`,
-        "שם מלא": fullName,
-        "טלפון": phone,
-        "אימייל": email,
-        "פרטי הנכס / הערות": details || "לא צוין",
-        "שירות": "בדיקת נכס לפני רכישה (2,100 ₪)",
-        "תאריך שליחה": new Date().toLocaleString("he-IL"),
-        _template: "table",
-      });
-
-      const directEmailPromises = [
-        "r0504141516@gmail.com",
-        "info.rainitz@gmail.com",
-      ].map((recipient) =>
-        fetch(`https://formsubmit.co/ajax/${recipient}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: emailPayload,
-        }).catch((err) => {
-          console.warn(`Direct email dispatch fallback (${recipient}):`, err);
-        })
-      );
-
       const firestorePromise = addDoc(collection(db, "consulting_leads"), {
         fullName,
         phone,
@@ -124,7 +97,7 @@ export default function PropertyCheck() {
         console.warn("Firestore lead save fallback:", err);
       });
 
-      const backendPromise = syncLeadToBackend({
+      const backendResult = await syncLeadToBackend({
         name: fullName,
         phone,
         email,
@@ -134,10 +107,36 @@ export default function PropertyCheck() {
         details: { service: "property_check", price: "2,100 ₪", notes: details },
       }).catch((err) => {
         console.warn("Backend sync fallback:", err);
+        return { success: false, emailSent: false };
       });
 
+      // Only send FormSubmit directly if backend did not already send the styled email (avoids duplicate/ugly blue table email)
+      const directEmailPromises = backendResult?.emailSent
+        ? []
+        : ["r0504141516@gmail.com", "info.rainitz@gmail.com"].map((recipient) =>
+            fetch(`https://formsubmit.co/ajax/${recipient}`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+              },
+              body: JSON.stringify({
+                _subject: `הזמנת בדיקת נכס חדשה - ${fullName}`,
+                "שם מלא": fullName,
+                "טלפון": phone,
+                "אימייל": email,
+                "פרטי הנכס / הערות": details || "לא צוין",
+                "שירות": "בדיקת נכס לפני רכישה (2,100 ₪)",
+                "תאריך שליחה": new Date().toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" }),
+                _template: "box",
+              }),
+            }).catch((err) => {
+              console.warn(`Direct email dispatch fallback (${recipient}):`, err);
+            })
+          );
+
       await Promise.race([
-        Promise.allSettled([...directEmailPromises, firestorePromise, backendPromise]),
+        Promise.allSettled([firestorePromise, ...directEmailPromises]),
         new Promise((resolve) => setTimeout(resolve, 2500)),
       ]);
 
